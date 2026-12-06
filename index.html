@@ -1,0 +1,298 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Mes Macros</title>
+    <link rel="stylesheet" href="style.css">
+
+<!-- CONFIGURATION PWA -->
+
+<link rel="manifest" href="manifest.json">
+
+<meta name="theme-color" content="#101114">
+
+<meta name="apple-mobile-web-app-capable"
+    content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style"
+    content="black-translucent">
+
+<meta name="apple-mobile-web-app-title"
+    content="Mes Macros">
+
+<link rel="apple-touch-icon"
+    href="icon-192.png">
+
+<link rel="icon"
+    type="image/png"
+    href="icon-192.png">
+
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <h1>Mes Macros</h1>
+            <p>Ma nutrition sportive</p>
+        </div>
+
+        <button id="settings-button"
+            class="settings-button"
+            aria-label="Réglages"
+            aria-expanded="false">
+            ⚙
+        </button>
+    </header>
+
+    <!-- RÉGLAGES -->
+
+    <section id="settings-panel" class="settings-panel" hidden>
+
+        <h2>Mes objectifs</h2>
+
+        <p class="settings-description">
+            Mes repères nutritionnels quotidiens
+        </p>
+
+        <form id="settings-form">
+
+            <div class="inputs">
+
+                <label>
+                    Calories (kcal)
+                    <input type="number" id="goal-calories"
+                        min="1" step="any" required>
+                </label>
+
+                <label>
+                    Protéines (g)
+                    <input type="number" id="goal-proteines"
+                        min="1" step="any" required>
+                </label>
+
+                <label>
+                    Glucides (g)
+                    <input type="number" id="goal-glucides"
+                        min="1" step="any" required>
+                </label>
+
+                <label>
+                    Lipides (g)
+                    <input type="number" id="goal-lipides"
+                        min="1" step="any" required>
+                </label>
+
+            </div>
+
+            <button type="submit">
+                Enregistrer les objectifs
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- TABLEAU DE BORD -->
+
+    <h2>Aujourd'hui</h2>
+    <p id="date-jour" class="date-jour"></p>
+
+    <section class="dashboard">
+
+        <div class="macro calories">
+            <h3>Calories</h3>
+            <div class="circle">
+                <span id="total-calories">0</span>
+                <small id="objectif-calories">/ 2600 kcal</small>
+            </div>
+        </div>
+
+        <div class="macro proteines">
+            <h3>Protéines</h3>
+            <div class="circle">
+                <span id="total-proteines">0</span>
+                <small id="objectif-proteines">/ 105 g</small>
+            </div>
+        </div>
+
+        <div class="macro glucides">
+            <h3>Glucides</h3>
+            <div class="circle">
+                <span id="total-glucides">0</span>
+                <small id="objectif-glucides">/ 365 g</small>
+            </div>
+        </div>
+
+        <div class="macro lipides">
+            <h3>Lipides</h3>
+            <div class="circle">
+                <span id="total-lipides">0</span>
+                <small id="objectif-lipides">/ 80 g</small>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- AJOUTER UN REPAS -->
+
+    <section class="meal-form">
+
+        <h2>Ajouter un repas</h2>
+
+        <form id="meal-form">
+
+            <input type="text" id="nom"
+                placeholder="Nom du repas (facultatif)">
+
+            <div class="inputs">
+
+                <label>
+                    Calories (kcal)
+                    <input type="number" id="calories"
+                        min="0" step="any" placeholder="0"
+                        inputmode="decimal">
+                </label>
+
+                <label>
+                    Protéines (g)
+                    <input type="number" id="proteines"
+                        min="0" step="any" placeholder="0"
+                        inputmode="decimal">
+                </label>
+
+                <label>
+                    Glucides (g)
+                    <input type="number" id="glucides"
+                        min="0" step="any" placeholder="0"
+                        inputmode="decimal">
+                </label>
+
+                <label>
+                    Lipides (g)
+                    <input type="number" id="lipides"
+                        min="0" step="any" placeholder="0"
+                        inputmode="decimal">
+                </label>
+
+            </div>
+
+            <button type="submit">
+                + Ajouter le repas
+            </button>
+
+<button type="button" id="save-favorite"
+    class="favorite-button">
+    ☆ Enregistrer en favori
+</button>
+
+        </form>
+
+    </section>
+
+    <!-- REPAS DU JOUR -->
+
+    <section class="history">
+        <h2>Mes repas du jour</h2>
+        <div id="meal-list">
+            <p class="empty">Aucun repas enregistré</p>
+        </div>
+    </section>
+
+    <footer id="save-status" class="save-status"
+        role="status">
+    </footer>
+
+
+
+<!-- PAGE FAVORIS -->
+
+<section id="favorites-page" hidden>
+
+    <h2>Mes favoris</h2>
+
+    <p class="page-description">
+        Retrouve tes aliments et repas habituels.
+    </p>
+
+    <div id="favorites-list"></div>
+
+</section>
+
+<!-- PAGE HISTORIQUE -->
+
+<section id="history-page" hidden>
+
+    <h2>Mon historique</h2>
+
+    <label>
+        Choisir une journée
+        <input type="date" id="history-date">
+    </label>
+
+    <div id="history-totals"
+        class="history-grid">
+    </div>
+
+    <h2>Repas de cette journée</h2>
+
+    <div id="history-meals"></div>
+
+    <h2>Moyennes sur 7 jours</h2>
+
+    <p id="average-description"
+        class="page-description">
+    </p>
+
+    <div id="weekly-average"
+        class="history-grid">
+    </div>
+
+    <h2>Calories des 7 derniers jours</h2>
+
+    <div id="weekly-chart"
+        class="weekly-chart">
+    </div>
+
+</section>
+
+<!-- NAVIGATION -->
+
+<nav class="bottom-nav">
+
+    <button type="button"
+        class="nav-button active"
+        data-page="today">
+
+        <span>⌂</span>
+        Aujourd'hui
+
+    </button>
+
+    <button type="button"
+        class="nav-button"
+        data-page="favorites">
+
+        <span>☆</span>
+        Favoris
+
+    </button>
+
+    <button type="button"
+        class="nav-button"
+        data-page="history">
+
+        <span>▦</span>
+        Historique
+
+    </button>
+
+</nav>
+
+
+    <script src="script.js"></script>
+
+</body>
+</html>
