@@ -172,12 +172,15 @@ formulaire.addEventListener("submit", function(event) {
     }
 
     repas.push(nouveauRepas);
+    nouveauRepas.heure = new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
 
     sauvegarder();
 
     actualiser();
 
     formulaire.reset();
+    fermerFeuilles();
+    celebrer();
 
 });
 
@@ -232,6 +235,8 @@ function actualiserCompteurs() {
             "." + macro + " .circle"
         );
 
+        cercle.querySelector(".arc").style.strokeDashoffset = 100-pourcentage;
+        cercle.closest(".macro").classList.toggle("reached",total>=objectifs[macro]);
         cercle.style.setProperty(
             "--progression",
             pourcentage + "%"
@@ -578,6 +583,7 @@ function afficherFavoris() {
     }
 
     favoris.forEach(function(favori, index) {
+        if (!favori.nom.toLocaleLowerCase("fr").includes(document.getElementById("favorite-search").value.toLocaleLowerCase("fr"))) return;
 
         const carte = document.createElement("div");
         carte.className = "favorite-card";
@@ -647,6 +653,7 @@ function afficherFavoris() {
             actualiser();
 
             changerPage("today");
+            celebrer();
 
         });
 
@@ -677,7 +684,7 @@ const pageHistorique = document.getElementById(
 
 const elementsAccueil = document.querySelectorAll(
     "body > h2, #date-jour, .dashboard, " +
-    ".meal-form, .history"
+    "#quick-add, .history"
 );
 
 const boutonsNavigation = document.querySelectorAll(
@@ -685,6 +692,7 @@ const boutonsNavigation = document.querySelectorAll(
 );
 
 function changerPage(page) {
+    fermerFeuilles();
 
     verifierJournee();
 
@@ -899,6 +907,7 @@ function afficherHistorique() {
     }
 
     afficherMoyennes();
+    afficherCalendrier();
 
 }
 
@@ -910,7 +919,7 @@ function obtenirSeptJours() {
 
     const jours = [];
 
-    for (let i = 6; i >= 0; i--) {
+    for (let i = Number(document.getElementById("period").value)-1; i >= 0; i--) {
 
         const date = new Date();
 
@@ -1022,6 +1031,7 @@ function afficherGraphique(jours) {
     );
 
     graphique.replaceChildren();
+    graphique.classList.toggle("long",jours.length>7);
 
     const maximum = Math.max(
         1,
@@ -1054,7 +1064,7 @@ function afficherGraphique(jours) {
         const nom = document.createElement("span");
 
         nom.className = "chart-day";
-        nom.textContent = jour.nom;
+        nom.textContent = jours.length>7 ? jour.date.slice(8) : jour.nom;
 
         colonne.append(valeur, barre, nom);
 
@@ -1102,3 +1112,66 @@ if ("serviceWorker" in navigator) {
     });
 
 }
+
+function fermerFeuilles(){
+ document.querySelector(".meal-form").hidden=true;
+ panneauReglages.hidden=true;
+ boutonReglages.setAttribute("aria-expanded","false");
+ document.getElementById("backdrop").hidden=true;
+}
+const backdrop=document.getElementById("backdrop");
+document.getElementById("quick-add").onclick=()=>{fermerFeuilles();document.querySelector(".meal-form").hidden=false;backdrop.hidden=false;};
+document.getElementById("close-meal").onclick=fermerFeuilles;
+document.getElementById("close-settings").onclick=fermerFeuilles;
+backdrop.onclick=fermerFeuilles;
+boutonReglages.addEventListener("click",()=>{document.querySelector(".meal-form").hidden=true;backdrop.hidden=panneauReglages.hidden;});
+formulaireReglages.addEventListener("submit",()=>{if(panneauReglages.hidden)fermerFeuilles();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fermerFeuilles();});
+document.getElementById("favorite-search").addEventListener("input",afficherFavoris);
+const animations=document.getElementById("animations");
+animations.checked=charger("mesMacros-animations",true);
+function appliquerAnimations(){document.body.classList.toggle("no-motion",!animations.checked);}
+appliquerAnimations();
+animations.onchange=()=>{localStorage.setItem("mesMacros-animations",JSON.stringify(animations.checked));appliquerAnimations();};
+function afficherCalendrier(){
+ const strip=document.getElementById("calendar-strip");strip.replaceChildren();
+ const selected=new Date((champDate.value||obtenirDate())+"T12:00:00");
+ selected.setDate(selected.getDate()-((selected.getDay()+6)%7));
+ for(let i=0;i<7;i++){
+  const d=new Date(selected);d.setDate(d.getDate()+i);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const b=document.createElement("button");b.type="button";b.disabled=key>obtenirDate();b.classList.toggle("selected",key===champDate.value);
+  const s=document.createElement("small");s.textContent=d.toLocaleDateString("fr-FR",{weekday:"short"});b.append(s,document.createTextNode(d.getDate()));
+  if(historique[key]?.length)b.append(document.createElement("i"));
+  b.onclick=()=>{champDate.value=key;afficherHistorique();};strip.append(b);
+ }
+}
+document.getElementById("period").onchange=()=>{
+ const n=document.getElementById("period").value;
+ document.getElementById("average-title").textContent="Moyennes sur "+n+" jours";
+ document.getElementById("chart-title").textContent="Calories des "+n+" derniers jours";
+ afficherMoyennes();
+};
+function celebrer(){
+ const t=calculerTotaux(), date=obtenirDate();
+ let seen=charger("mesMacros-celebrations",{});
+ if(seen.date!==date)seen={date,macros:[],all:false};
+ const motion=animations.checked&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
+ for(const m of macros){
+  if(t[m]>=objectifs[m]&&!seen.macros.includes(m)){
+   seen.macros.push(m);
+   if(motion){const card=document.querySelector(".macro."+m);card.classList.add("pulse");setTimeout(()=>card.classList.remove("pulse"),850);}
+  }
+ }
+ if(macros.every(m=>t[m]>=objectifs[m])&&!seen.all){
+  seen.all=true;
+  if(motion){
+   document.getElementById("celebration").showModal();
+   const layer=document.getElementById("confetti");
+   for(let i=0;i<65;i++){const bit=document.createElement("i");bit.style.left=Math.random()*100+"%";bit.style.background=["#b49aff","#ff9f70","#82b5ff","#efd17c","#75d6aa"][i%5];bit.style.setProperty("--drift",(Math.random()*180-90)+"px");bit.style.animationDelay=Math.random()*.5+"s";layer.append(bit);}
+   setTimeout(()=>layer.replaceChildren(),2400);
+  }
+ }
+ localStorage.setItem("mesMacros-celebrations",JSON.stringify(seen));
+}
+document.getElementById("close-celebration").onclick=()=>document.getElementById("celebration").close();

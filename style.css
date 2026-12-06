@@ -532,3 +532,24 @@ button {
 input {
     font-size: 16px;
 }
+
+/* Mes Macros 2.0 */
+:root{color-scheme:dark;--accent:#b49aff}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(ellipse at top,#211b30 0,#101114 45%);min-height:100vh;padding-bottom:calc(165px + env(safe-area-inset-bottom))}
+h1{letter-spacing:-1.3px} button{background:var(--accent);transition:transform .18s} input:focus{border-color:var(--accent)}
+.calories{--couleur:#ff9f70}.proteines{--couleur:#82b5ff}.glucides{--couleur:#efd17c}.lipides{--couleur:#75d6aa}
+.macro,.meal-card,.favorite-card,.history-stat,.weekly-chart{background:#1c1e25;border:1px solid #ffffff0d;border-radius:24px}
+.circle{background:none;width: min(120px,100%);height:auto;aspect-ratio:1}.circle::before{display:none}.ring{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:8}.track{stroke:#34343e}.arc{stroke:var(--couleur);stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .65s ease}
+.circle span{font-size:clamp(20px,6vw,27px)}.circle small{font-size:11px}.macro.reached .arc{filter:drop-shadow(0 0 5px var(--couleur))}.macro.pulse{animation:pulse .8s ease}@keyframes pulse{50%{transform:scale(1.045);box-shadow:0 0 22px var(--couleur)}}
+.bottom-nav{bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 28px);max-width:452px;border:1px solid #ffffff24;border-radius:40px;background:#282833d9;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);padding:9px;box-shadow:0 10px 35px #0008}
+.nav-button{border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:5px;color:#a6a6b2}.nav-button svg{width:25px;height:25px}.nav-button.active{color:var(--accent);background:#b49aff15}
+#quick-add{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));right:max(22px,calc((100vw - 440px)/2));width:58px;height:58px;border-radius:50%;padding:0;font-size:34px;z-index:101;box-shadow:0 8px 28px #b49aff44}
+.meal-form,.settings-panel{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:85dvh;overflow:auto;z-index:120;margin:0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;background:#24252e;animation:sheet .25s ease}
+@keyframes sheet{from{transform:translate(-50%,100%)}to{transform:translate(-50%,0)}}
+.sheet-close{position:absolute;right:16px;top:12px;width:36px;height:36px;margin:0;padding:0;border-radius:50%;background:#383945;color:white;font-size:23px}
+#backdrop{position:fixed;inset:0;background:#0009;z-index:110}.animation-option{display:flex;align-items:center;gap:10px}.animation-option input{width:auto;accent-color:var(--accent)}
+.favorite-button{color:var(--accent);border-color:#b49aff55}.favorite-card small{display:block;padding:10px;background:#282934;border-radius:12px;color:#ded6f5}#favorite-search{margin:8px 0 16px}
+.calendar-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}.calendar-strip button{margin:0;padding:10px 0;font-size:12px;background:#262731;color:#ddd;border-radius:14px}.calendar-strip button.selected{background:var(--accent);color:#17131f}.calendar-strip small{display:block;font-size:10px;margin-bottom:4px}.calendar-strip i{display:block;margin:5px auto 0;width:5px;height:5px;border-radius:50%;background:currentColor}
+#period{background:#292a34;color:white;border:1px solid #ffffff20;border-radius:12px;padding:10px;font-size:16px}.chart-bar{background:var(--accent);border-radius:8px}.weekly-chart.long{overflow-x:auto;justify-content:flex-start}.weekly-chart.long .chart-column{min-width:36px}
+#celebration{background:#24252e;color:white;border:1px solid #b49aff55;border-radius:28px;padding:26px;text-align:center;width:min(90%,380px)}#celebration::backdrop{background:#000a}.trophy{font-size:60px}#confetti{position:fixed;inset:0;pointer-events:none;z-index:200}#confetti i{position:absolute;top:-20px;width:8px;height:13px;border-radius:3px;animation:fall 1.8s linear forwards}@keyframes fall{to{transform:translate(var(--drift),105vh) rotate(650deg);opacity:0}}
+body.no-motion *,body.no-motion *::before{animation:none!important;transition:none!important}@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}

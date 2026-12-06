@@ -51,7 +51,7 @@
 
     <section id="settings-panel" class="settings-panel" hidden>
 
-        <h2>Mes objectifs</h2>
+        <h2>Mes objectifs</h2><button class="sheet-close" id="close-settings" type="button" aria-label="Fermer">×</button><label class="animation-option"><input id="animations" type="checkbox" checked> Activer les animations</label>
 
         <p class="settings-description">
             Mes repères nutritionnels quotidiens
@@ -105,7 +105,7 @@
         <div class="macro calories">
             <h3>Calories</h3>
             <div class="circle">
-                <span id="total-calories">0</span>
+                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-calories">0</span>
                 <small id="objectif-calories">/ 2600 kcal</small>
             </div>
         </div>
@@ -113,7 +113,7 @@
         <div class="macro proteines">
             <h3>Protéines</h3>
             <div class="circle">
-                <span id="total-proteines">0</span>
+                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-proteines">0</span>
                 <small id="objectif-proteines">/ 105 g</small>
             </div>
         </div>
@@ -121,7 +121,7 @@
         <div class="macro glucides">
             <h3>Glucides</h3>
             <div class="circle">
-                <span id="total-glucides">0</span>
+                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-glucides">0</span>
                 <small id="objectif-glucides">/ 365 g</small>
             </div>
         </div>
@@ -129,7 +129,7 @@
         <div class="macro lipides">
             <h3>Lipides</h3>
             <div class="circle">
-                <span id="total-lipides">0</span>
+                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-lipides">0</span>
                 <small id="objectif-lipides">/ 80 g</small>
             </div>
         </div>
@@ -138,9 +138,10 @@
 
     <!-- AJOUTER UN REPAS -->
 
-    <section class="meal-form">
+    <button id="quick-add" type="button" aria-label="Ajouter un repas">+</button>
+<section class="meal-form" hidden>
 
-        <h2>Ajouter un repas</h2>
+        <h2>Ajouter un repas</h2><button class="sheet-close" id="close-meal" type="button" aria-label="Fermer">×</button>
 
         <form id="meal-form">
 
@@ -217,7 +218,7 @@
         Retrouve tes aliments et repas habituels.
     </p>
 
-    <div id="favorites-list"></div>
+    <input id="favorite-search" type="search" placeholder="Rechercher un favori" aria-label="Rechercher un favori"><div id="favorites-list"></div>
 
 </section>
 
@@ -232,7 +233,7 @@
         <input type="date" id="history-date">
     </label>
 
-    <div id="history-totals"
+    <div id="calendar-strip" class="calendar-strip"></div><div id="history-totals"
         class="history-grid">
     </div>
 
@@ -240,7 +241,7 @@
 
     <div id="history-meals"></div>
 
-    <h2>Moyennes sur 7 jours</h2>
+    <h2 id="average-title">Moyennes sur 7 jours</h2><select id="period" aria-label="Période"><option value="7">7 jours</option><option value="30">30 jours</option></select>
 
     <p id="average-description"
         class="page-description">
@@ -250,7 +251,7 @@
         class="history-grid">
     </div>
 
-    <h2>Calories des 7 derniers jours</h2>
+    <h2 id="chart-title">Calories des 7 derniers jours</h2>
 
     <div id="weekly-chart"
         class="weekly-chart">
@@ -266,7 +267,7 @@
         class="nav-button active"
         data-page="today">
 
-        <span>⌂</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
         Aujourd'hui
 
     </button>
@@ -275,7 +276,7 @@
         class="nav-button"
         data-page="favorites">
 
-        <span>☆</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>
         Favoris
 
     </button>
@@ -284,7 +285,7 @@
         class="nav-button"
         data-page="history">
 
-        <span>▦</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5h-2m-5 0H7"/></svg>
         Historique
 
     </button>
@@ -292,7 +293,7 @@
 </nav>
 
 
-    <script src="script.js"></script>
+    <div id="backdrop" hidden></div><dialog id="celebration"><div class="trophy">🏆</div><h2>Repères atteints !</h2><p>Tu peux continuer à ajouter tes repas selon tes besoins.</p><button id="close-celebration">Super !</button></dialog><div id="confetti" aria-hidden="true"></div><script src="script.js"></script>
 
 </body>
 </html>

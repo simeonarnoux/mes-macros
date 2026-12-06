@@ -1,7 +1,7 @@
 
 // VERSION DU CACHE
 
-const CACHE_NAME = "mes-macros-v1";
+const CACHE_NAME = "mes-macros-v2";
 
 // FICHIERS À CONSERVER HORS CONNEXION
 
@@ -24,7 +24,7 @@ self.addEventListener("install", function(event) {
         caches.open(CACHE_NAME)
             .then(function(cache) {
 
-                return cache.addAll(FICHIERS);
+                return cache.addAll(FICHIERS.map(url => new Request(url, {cache: "reload"})));
 
             })
             .then(function() {
