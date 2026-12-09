@@ -33,19 +33,7 @@
 
 <body>
 
-    <header>
-        <div>
-            <h1>Mes Macros</h1>
-            <p>Ma nutrition sportive</p>
-        </div>
-
-        <button id="settings-button"
-            class="settings-button"
-            aria-label="Réglages"
-            aria-expanded="false">
-            ⚙
-        </button>
-    </header>
+    
 
     <!-- RÉGLAGES -->
 
@@ -143,7 +131,7 @@
 
         <h2>Ajouter un repas</h2><button class="sheet-close" id="close-meal" type="button" aria-label="Fermer">×</button>
 
-        <form id="meal-form">
+        <section class="import-box"><label for="macro-import">Importer depuis ChatGPT</label><textarea id="macro-import" rows="2" placeholder="Colle tes données ici…"></textarea><button type="button" id="parse-import">Remplir automatiquement</button><p id="import-status" role="status"></p><div id="import-preview" hidden></div><button type="button" id="save-import" hidden>Ajouter les aliments</button><button type="button" id="cancel-import" hidden>Annuler l’import</button></section><form id="meal-form">
 
             <input type="text" id="nom"
                 placeholder="Nom du repas (facultatif)">
@@ -290,7 +278,7 @@
 
     </button>
 
-</nav>
+<button type="button" id="settings-button" class="nav-button" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.5 2 .9 2.4-1.2 2 3.5-1.8 1.8v3l1.8 1.8-2 3.5-2.4-1.2-2 .9L14 21h-4l-.7-2.5-2-.9-2.4 1.2-2-3.5 1.8-1.8v-3L3 8.7l2-3.5 2.4 1.2 2-.9z"/></svg>Réglages</button></nav>
 
 
     <div id="backdrop" hidden></div><dialog id="celebration"><div class="trophy">🏆</div><h2>Repères atteints !</h2><p>Tu peux continuer à ajouter tes repas selon tes besoins.</p><button id="close-celebration">Super !</button></dialog><div id="confetti" aria-hidden="true"></div><script src="script.js"></script>

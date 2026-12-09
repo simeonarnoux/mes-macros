@@ -179,6 +179,7 @@ formulaire.addEventListener("submit", function(event) {
     actualiser();
 
     formulaire.reset();
+    reinitialiserImport();
     fermerFeuilles();
     celebrer();
 
@@ -688,7 +689,7 @@ const elementsAccueil = document.querySelectorAll(
 );
 
 const boutonsNavigation = document.querySelectorAll(
-    ".nav-button"
+    ".nav-button[data-page]"
 );
 
 function changerPage(page) {
@@ -708,7 +709,7 @@ function changerPage(page) {
 
     panneauReglages.hidden = true;
 
-    boutonReglages.hidden = page !== "today";
+    boutonReglages.hidden = false;
 
     boutonReglages.setAttribute(
         "aria-expanded",
@@ -1175,3 +1176,37 @@ function celebrer(){
  localStorage.setItem("mesMacros-celebrations",JSON.stringify(seen));
 }
 document.getElementById("close-celebration").onclick=()=>document.getElementById("celebration").close();
+
+// Import Mes Macros 2.1 : une ligne par aliment.
+function parserImport(raw){
+ const lines=raw.trim().split(/\r?\n/).filter(x=>x.trim());
+ if(!lines.length || lines.length>100) throw Error("Colle entre 1 et 100 aliments.");
+ return lines.map((line,i)=>{
+  const a=line.split(";").map(x=>x.trim());
+  if(a.length!==5 || !a[0] || a[0].length>300 || a.slice(1).some(x=>!/^\d+(?:[.,]\d+)?$/.test(x)||!Number.isFinite(Number(x.replace(",","."))))) throw Error("Ligne "+(i+1)+" : format incorrect.");
+  const r={nom:a[0]};macros.forEach((m,k)=>r[m]=Number(a[k+1].replace(",",".")));
+  if(macros.every(m=>r[m]===0))throw Error("Ligne "+(i+1)+" : toutes les valeurs sont nulles.");
+  return r;
+ });
+}
+const importRaw=document.getElementById("macro-import"), importStatus=document.getElementById("import-status"), preview=document.getElementById("import-preview"), saveImport=document.getElementById("save-import"), cancelImport=document.getElementById("cancel-import");
+function reinitialiserImport(){importRaw.value="";importStatus.textContent="";preview.replaceChildren();preview.hidden=true;saveImport.hidden=true;cancelImport.hidden=true;formulaire.hidden=false;}
+function annulerPreview(){preview.replaceChildren();preview.hidden=true;saveImport.hidden=true;cancelImport.hidden=true;formulaire.hidden=false;}
+importRaw.addEventListener("input",()=>{annulerPreview();importStatus.textContent="";});
+cancelImport.onclick=reinitialiserImport;
+document.getElementById("parse-import").onclick=()=>{
+ annulerPreview();
+ try{
+ const rows=parserImport(importRaw.value);
+ if(rows.length===1){document.getElementById("nom").value=rows[0].nom;macros.forEach(m=>document.getElementById(m).value=rows[0][m]);importStatus.textContent="Valeurs remplies. Vérifie puis ajoute le repas.";return;}
+ rows.forEach((r,i)=>{
+ const card=document.createElement("div");card.className="import-item";
+ const title=document.createElement("strong");title.textContent="Aliment "+(i+1);card.append(title);
+ for(const m of ["nom",...macros]){const label=document.createElement("label");label.textContent=({nom:"Nom",calories:"Calories (kcal)",proteines:"Protéines (g)",glucides:"Glucides (g)",lipides:"Lipides (g)"})[m];const input=document.createElement("input");input.dataset.field=m;input.value=r[m];if(m!=="nom"){input.type="number";input.min="0";input.step="any";input.inputMode="decimal";}label.append(input);card.append(label);}preview.append(card);
+ });
+ preview.hidden=false;saveImport.hidden=false;cancelImport.hidden=false;formulaire.hidden=true;saveImport.textContent="Ajouter les "+rows.length+" aliments";importStatus.textContent="Vérifie ou modifie les valeurs avant de confirmer.";
+ }catch(e){importStatus.textContent=e.message;}
+};
+saveImport.onclick=()=>{
+ try{const rows=parserImport(Array.from(preview.children,card=>Array.from(card.querySelectorAll("input"),x=>x.value).join(";")).join("\n"));verifierJournee();repas.push(...rows);sauvegarder();actualiser();formulaire.reset();reinitialiserImport();fermerFeuilles();celebrer();}catch(e){importStatus.textContent=e.message;}
+};
