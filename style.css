@@ -556,3 +556,51 @@ body.no-motion *,body.no-motion *::before{animation:none!important;transition:no
 
 /* Version 2.1 */
 body>h2:first-of-type{margin-top:8px;font-size:26px;letter-spacing:-.7px}.bottom-nav .nav-button{min-width:0;font-size:10px}.import-box{background:#b49aff10;border:1px solid #b49aff55;border-radius:16px;padding:12px;margin:12px 0 18px}.import-box>label{color:#b49aff;font-weight:600;margin-bottom:8px}.import-box textarea{width:100%;resize:vertical;background:#292c34;color:white;border:1px solid #ffffff20;border-radius:10px;padding:12px;font:inherit;font-size:16px}.import-box button{margin-top:8px;padding:12px}.import-box #parse-import,.import-box #cancel-import{background:#353043;color:#d9caff}.import-box p{font-size:13px;color:#d9caff;margin:8px 0 0}.import-item{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #ffffff20}.import-item strong,.import-item label:first-of-type{grid-column:1/-1}.import-item input{padding:10px}.nav-button[aria-expanded=true]{color:var(--accent);background:#b49aff15}
+
+/* Mes Macros 2.1.1 — saisie iOS et import mobile */
+html { -webkit-text-size-adjust: 100%; }
+input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+    font-size: 17px;
+}
+.import-box #macro-import {
+    display: block;
+    font-size: 18px;
+    line-height: 1.45;
+    min-height: 88px;
+    max-width: 100%;
+    border-radius: 14px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.import-box #macro-import:focus { border-color: var(--accent); }
+.import-box #parse-import {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 48px;
+    width: 100%;
+    margin: 10px 0 0;
+    padding: 12px 10px;
+    border: 1px solid #b49aff65;
+    border-radius: 14px;
+    background: #b49aff;
+    color: #20172e;
+    font: 600 15px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    text-align: center;
+    white-space: normal;
+    -webkit-appearance: none;
+    appearance: none;
+}
+.import-box #parse-import::before {
+    content: "";
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='3' width='8' height='4' rx='1'/%3E%3Cpath d='M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m1 9 2 2 4-4'/%3E%3C/svg%3E") center/contain no-repeat;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='8' y='3' width='8' height='4' rx='1'/%3E%3Cpath d='M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m1 9 2 2 4-4'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.import-box #import-status:empty { display: none; }
+.import-box .import-item input { font-size: 17px; min-width: 0; }

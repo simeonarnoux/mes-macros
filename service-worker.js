@@ -1,7 +1,7 @@
 
 // VERSION DU CACHE
 
-const CACHE_NAME = "mes-macros-v2.1";
+const CACHE_NAME = "mes-macros-v2.1.1";
 
 // FICHIERS À CONSERVER HORS CONNEXION
 
