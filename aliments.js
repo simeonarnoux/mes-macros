@@ -3,6 +3,7 @@
 // Extrait via calories-par-aliment.fr/donnees/ (12/12/2026) et tableaux Ciqual. Détails et étiquettes dans les réglages.
 // Chaque mesure est un repère modifiable, pour la partie consommée, sans les ajouts éventuels.
 const ALIMENTS = [
+  {"id":"endive","name":"Endive crue","category":"Légumes","units":[["endive",150],["petite",100],["feuille",10]],"nutrition":[17,1.19,2.83,0.25],"tags":"chicon"},
   {"id":"14:1","name":"Riz blanc cuit","category":"Féculents","units":[["bol",180.0],["cuillère",20.0],["assiette",250.0]],"nutrition":[155,3.1,33.2,0.7],"tags":"riz long thai"},
   {"id":"14:3","name":"Pâtes cuites","category":"Féculents","units":[["bol",160.0],["assiette",220.0],["cuillère",20.0]],"nutrition":[167,6.1,31.4,1.1],"tags":"pate spaghetti penne coquillette macaroni torsade fusilli"},
   {"id":"14:0","name":"Riz basmati cuit","category":"Féculents","units":[["bol",180.0],["cuillère",20.0],["assiette",250.0]],"nutrition":[148,3,32.9,0.4]},
