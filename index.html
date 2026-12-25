@@ -1,287 +1,41 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Mes Macros</title>
-    <link rel="stylesheet" href="style.css">
-
-<!-- CONFIGURATION PWA -->
-
-<link rel="manifest" href="manifest.json">
-
-<meta name="theme-color" content="#101114">
-
-<meta name="apple-mobile-web-app-capable"
-    content="yes">
-
-<meta name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent">
-
-<meta name="apple-mobile-web-app-title"
-    content="Mes Macros">
-
-<link rel="apple-touch-icon"
-    href="icon-192.png">
-
-<link rel="icon"
-    type="image/png"
-    href="icon-192.png">
-
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040c16">
+  <title>Mes Macros</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mes Macros">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="icon-192.png?v=3.0">
+  <link rel="apple-touch-icon" href="icon-192.png?v=3.0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css?v=3.0">
+  <script defer src="aliments.js?v=3.0"></script>
+  <script defer src="script.js?v=3.0"></script>
 </head>
-
 <body>
-
-    
-
-    <!-- RÉGLAGES -->
-
-    <section id="settings-panel" class="settings-panel" hidden>
-
-        <h2>Mes objectifs</h2><button class="sheet-close" id="close-settings" type="button" aria-label="Fermer">×</button><label class="animation-option"><input id="animations" type="checkbox" checked> Activer les animations</label>
-
-        <p class="settings-description">
-            Mes repères nutritionnels quotidiens
-        </p>
-
-        <form id="settings-form">
-
-            <div class="inputs">
-
-                <label>
-                    Calories (kcal)
-                    <input type="number" id="goal-calories"
-                        min="1" step="any" required>
-                </label>
-
-                <label>
-                    Protéines (g)
-                    <input type="number" id="goal-proteines"
-                        min="1" step="any" required>
-                </label>
-
-                <label>
-                    Glucides (g)
-                    <input type="number" id="goal-glucides"
-                        min="1" step="any" required>
-                </label>
-
-                <label>
-                    Lipides (g)
-                    <input type="number" id="goal-lipides"
-                        min="1" step="any" required>
-                </label>
-
-            </div>
-
-            <button type="submit">
-                Enregistrer les objectifs
-            </button>
-
-        </form>
-
-    </section>
-
-    <!-- TABLEAU DE BORD -->
-
-    <h2>Aujourd'hui</h2>
-    <p id="date-jour" class="date-jour"></p>
-
-    <section class="dashboard">
-
-        <div class="macro calories">
-            <h3>Calories</h3>
-            <div class="circle">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-calories">0</span>
-                <small id="objectif-calories">/ 2600 kcal</small>
-            </div>
-        </div>
-
-        <div class="macro proteines">
-            <h3>Protéines</h3>
-            <div class="circle">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-proteines">0</span>
-                <small id="objectif-proteines">/ 105 g</small>
-            </div>
-        </div>
-
-        <div class="macro glucides">
-            <h3>Glucides</h3>
-            <div class="circle">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-glucides">0</span>
-                <small id="objectif-glucides">/ 365 g</small>
-            </div>
-        </div>
-
-        <div class="macro lipides">
-            <h3>Lipides</h3>
-            <div class="circle">
-                <svg class="ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="arc" cx="60" cy="60" r="52" pathLength="100"/></svg><span id="total-lipides">0</span>
-                <small id="objectif-lipides">/ 80 g</small>
-            </div>
-        </div>
-
-    </section>
-
-    <!-- AJOUTER UN REPAS -->
-
-    <button id="quick-add" type="button" aria-label="Ajouter un repas">+</button>
-<section class="meal-form" hidden>
-
-        <h2>Ajouter un repas</h2><button class="sheet-close" id="close-meal" type="button" aria-label="Fermer">×</button>
-
-        <section class="import-box"><label for="macro-import">Importer depuis ChatGPT</label><textarea id="macro-import" rows="2" placeholder="Colle tes données ici…"></textarea><button type="button" id="parse-import">Remplir automatiquement</button><p id="import-status" role="status"></p><div id="import-preview" hidden></div><button type="button" id="save-import" hidden>Ajouter les aliments</button><button type="button" id="cancel-import" hidden>Annuler l’import</button></section><form id="meal-form">
-
-            <input type="text" id="nom"
-                placeholder="Nom du repas (facultatif)">
-
-            <div class="inputs">
-
-                <label>
-                    Calories (kcal)
-                    <input type="number" id="calories"
-                        min="0" step="any" placeholder="0"
-                        inputmode="decimal">
-                </label>
-
-                <label>
-                    Protéines (g)
-                    <input type="number" id="proteines"
-                        min="0" step="any" placeholder="0"
-                        inputmode="decimal">
-                </label>
-
-                <label>
-                    Glucides (g)
-                    <input type="number" id="glucides"
-                        min="0" step="any" placeholder="0"
-                        inputmode="decimal">
-                </label>
-
-                <label>
-                    Lipides (g)
-                    <input type="number" id="lipides"
-                        min="0" step="any" placeholder="0"
-                        inputmode="decimal">
-                </label>
-
-            </div>
-
-            <button type="submit">
-                + Ajouter le repas
-            </button>
-
-<button type="button" id="save-favorite"
-    class="favorite-button">
-    ☆ Enregistrer en favori
-</button>
-
-        </form>
-
-    </section>
-
-    <!-- REPAS DU JOUR -->
-
-    <section class="history">
-        <h2>Mes repas du jour</h2>
-        <div id="meal-list">
-            <p class="empty">Aucun repas enregistré</p>
-        </div>
-    </section>
-
-    <footer id="save-status" class="save-status"
-        role="status">
-    </footer>
-
-
-
-<!-- PAGE FAVORIS -->
-
-<section id="favorites-page" hidden>
-
-    <h2>Mes favoris</h2>
-
-    <p class="page-description">
-        Retrouve tes aliments et repas habituels.
-    </p>
-
-    <input id="favorite-search" type="search" placeholder="Rechercher un favori" aria-label="Rechercher un favori"><div id="favorites-list"></div>
-
-</section>
-
-<!-- PAGE HISTORIQUE -->
-
-<section id="history-page" hidden>
-
-    <h2>Mon historique</h2>
-
-    <label>
-        Choisir une journée
-        <input type="date" id="history-date">
-    </label>
-
-    <div id="calendar-strip" class="calendar-strip"></div><div id="history-totals"
-        class="history-grid">
-    </div>
-
-    <h2>Repas de cette journée</h2>
-
-    <div id="history-meals"></div>
-
-    <h2 id="average-title">Moyennes sur 7 jours</h2><select id="period" aria-label="Période"><option value="7">7 jours</option><option value="30">30 jours</option></select>
-
-    <p id="average-description"
-        class="page-description">
-    </p>
-
-    <div id="weekly-average"
-        class="history-grid">
-    </div>
-
-    <h2 id="chart-title">Calories des 7 derniers jours</h2>
-
-    <div id="weekly-chart"
-        class="weekly-chart">
-    </div>
-
-</section>
-
-<!-- NAVIGATION -->
-
-<nav class="bottom-nav">
-
-    <button type="button"
-        class="nav-button active"
-        data-page="today">
-
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-        Aujourd'hui
-
+  <header class="top">
+    <button class="logo" data-go="today" aria-label="Mes Macros, aujourd’hui">
+      <svg viewBox="0 0 42 42" aria-hidden="true">
+        <path d="M3 15V11L21 1l18 10v5M39 26v5L21 41 3 31v-5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M3 28 11 11l10 12 10-12 8 17h-5l-4.3-9.2L21 30l-8.7-11.2L8 28z" fill="currentColor"/>
+      </svg><span>MES <b>MACROS</b></span>
     </button>
-
-    <button type="button"
-        class="nav-button"
-        data-page="favorites">
-
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>
-        Favoris
-
-    </button>
-
-    <button type="button"
-        class="nav-button"
-        data-page="history">
-
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m5 5h-2m-5 0H7"/></svg>
-        Historique
-
-    </button>
-
-<button type="button" id="settings-button" class="nav-button" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 3h4l.7 2.5 2 .9 2.4-1.2 2 3.5-1.8 1.8v3l1.8 1.8-2 3.5-2.4-1.2-2 .9L14 21h-4l-.7-2.5-2-.9-2.4 1.2-2-3.5 1.8-1.8v-3L3 8.7l2-3.5 2.4 1.2 2-.9z"/></svg>Réglages</button></nav>
-
-
-    <div id="backdrop" hidden></div><dialog id="celebration"><div class="trophy">🏆</div><h2>Repères atteints !</h2><p>Tu peux continuer à ajouter tes repas selon tes besoins.</p><button id="close-celebration">Super !</button></dialog><div id="confetti" aria-hidden="true"></div><script src="script.js"></script>
-
+    <div id="dayControls">
+      <button class="square prev" data-go="prev" aria-label="Jour précédent"></button>
+      <label id="dayPicker"><span id="dayText"></span><input aria-label="Date du journal" type="date" id="day"></label>
+      <button class="square next" data-go="next" aria-label="Jour suivant"></button>
+    </div>
+    <div id="status" hidden></div>
+  </header>
+  <div id="warning" hidden role="alert"></div>
+  <main id="root"></main>
+  <nav aria-label="Navigation principale" id="nav"></nav>
+  <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <div id="confetti" aria-hidden="true"></div>
+  <noscript>Active JavaScript pour ouvrir ton journal.</noscript>
 </body>
 </html>

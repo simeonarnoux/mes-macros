@@ -1,116 +1,38 @@
-
-// VERSION DU CACHE
-
-const CACHE_NAME = "mes-macros-v2.1.1";
-
-// FICHIERS À CONSERVER HORS CONNEXION
-
-const FICHIERS = [
-    "./",
-    "./index.html",
-    "./style.css",
-    "./script.js",
-    "./manifest.json",
-    "./icon-192.png",
-    "./icon-512.png"
-];
-
-// INSTALLATION
-
-self.addEventListener("install", function(event) {
-
-    event.waitUntil(
-
-        caches.open(CACHE_NAME)
-            .then(function(cache) {
-
-                return cache.addAll(FICHIERS.map(url => new Request(url, {cache: "reload"})));
-
-            })
-            .then(function() {
-
-                return self.skipWaiting();
-
-            })
-
-    );
-
+// Mes Macros • une même version des scripts et du catalogue, même hors connexion.
+const PREFIX = 'mes-macros-' + self.registration.scope + '-';
+const CACHE = PREFIX + '3.0.3';
+const FILES = ['./','./index.html','./style.css?v=3.0','./aliments.js?v=3.0','./script.js?v=3.0',
+  './manifest.json','./icon-192.png?v=3.0','./icon-512.png?v=3.0','./interface.ttf'];
+const URLS=FILES.map(p=>new URL(p,self.registration.scope).href);
+self.addEventListener('install', event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE);
+    await cache.addAll(URLS.map(url=>new Request(url,{cache:'reload'})));
+    await self.skipWaiting();
+  })());
 });
-
-// SUPPRESSION DES ANCIENS CACHES
-
-self.addEventListener("activate", function(event) {
-
-    event.waitUntil(
-
-        caches.keys().then(function(cles) {
-
-            return Promise.all(
-
-                cles.filter(function(cle) {
-
-                    return cle.startsWith("mes-macros-")
-                        && cle !== CACHE_NAME;
-
-                }).map(function(cle) {
-
-                    return caches.delete(cle);
-
-                })
-
-            );
-
-        }).then(function() {
-
-            return self.clients.claim();
-
-        })
-
-    );
-
+self.addEventListener('activate',event=>{
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    for(const k of keys) {
+      if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);
+      if(/^mes-macros-v2(\.|$)/.test(k)){
+        const old=await caches.open(k);
+        if(await old.match(new URL('index.html',self.registration.scope).href))await caches.delete(k);
+      }
+    }
+    await self.clients.claim();
+  })());
 });
-
-// FONCTIONNEMENT HORS CONNEXION
-
-self.addEventListener("fetch", function(event) {
-
-    if (event.request.method !== "GET") {
-        return;
-    }
-
-    if (new URL(event.request.url).origin
-        !== self.location.origin) {
-        return;
-    }
-
-    event.respondWith(
-
-        fetch(event.request).catch(async function() {
-
-            const cache = await caches.open(CACHE_NAME);
-
-            const reponse = await cache.match(event.request);
-
-            if (reponse) {
-                return reponse;
-            }
-
-            if (event.request.mode === "navigate") {
-
-                const accueil = await cache.match("./index.html");
-
-                if (accueil) {
-                    return accueil;
-                }
-
-            }
-
-            return new Response("Hors connexion", {
-                status: 503
-            });
-
-        })
-
-    );
-
+self.addEventListener('fetch',event=>{
+  const req=event.request;
+  if(req.method!=='GET'||!req.url.startsWith(self.registration.scope))return;
+  const url=new URL(req.url);
+  const main=req.mode==='navigate' && [self.registration.scope,new URL('index.html',self.registration.scope).href].includes(url.origin+url.pathname);
+  if(!main&&!URLS.includes(req.url))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(main?URLS[1]:req.url);
+    return cached||fetch(req);
+  })());
 });
