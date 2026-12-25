@@ -24,20 +24,11 @@ body:after{opacity:.63}
 #chart .focused i{border-top:2px solid #f4e2ff;background:linear-gradient(180deg,#d9abff,#9463edba 32%,#854aff36);box-shadow:0 -4px 17px #af70ff42}
 .chartReveal #chart button i{transform-origin:bottom;animation:growBar .35s ease-out both}
 @keyframes growBar{from{transform:scaleY(.04)}to{transform:scaleY(1)}}
-.addRow{display:grid;grid-template-columns:1fr auto;gap:10px}
-.addRow .speakBtn,.searchVoice .talk{background:linear-gradient(125deg,#35244e,#211a36);border:1px solid #9a6edf78;color:#e3c9ff;gap:6px}
-.addRow .speakBtn{padding:10px 14px}
 .habit{margin-top:13px;border-radius:15px;text-align:left;background:linear-gradient(110deg,#3b295e7d,#20192d99);border:1px solid #78549a70}
 .habit .meta{color:#caa3ff}
 .habit>svg{color:#b88aff}
 .quickItem small{font-size:11px;color:#cebfdf}
 .quickItem{gap:7px;justify-content:center;overflow-wrap:anywhere}
-.searchVoice{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:9px}
-.searchVoice .talk{height:100%;width:48px;border-radius:14px}
-#spoken{margin:14px 0}
-#voiceInfo{margin:10px 0;color:#d9bdff}
-#voiceResult{margin-top:8px}
-.uncertain{padding:9px 13px;background:#ffc55f12;border:1px solid #ffbf5d45;border-radius:12px;color:#ffcf94;overflow-wrap:anywhere}
 .shelf{margin:12px 0 18px}
 .shelf button{min-height:43px}
 .recipeList .recipeActions{display:grid;grid-template-columns:30% auto;border-top:1px solid var(--thin)}
@@ -49,9 +40,36 @@ body:after{opacity:.63}
 #sheet[data-view=manage] .searchArea{padding:1px 0 10px}
 #sheet[data-view=manage] .filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible;margin-top:8px;gap:6px}
 #sheet[data-view=manage] .filters button{min-height:37px;font-size:12px;padding:7px 3px;grid-column:span 2}
-#sheet[data-view=manage] .filters button:nth-child(n+4){grid-column:span 3}
 #sheet[data-view=manage] .resultsTitle{margin-top:5px}
 #manageList .noResults{margin-top:16px}
+.managed,.recordLine{display:flex;align-items:center;gap:6px;min-width:0}
+.managed .food,.recordLine .meal{flex:1;min-width:0}
+.managed .plain{flex-shrink:0;min-height:44px}
+.managed .remove,.recordLine .remove,.detailList .remove{width:44px;height:44px;color:#efa2b6;border-radius:14px}
+.managed .remove:active,.recordLine .remove:active,.detailList .remove:active{background:#ff84a51a}
+.recordLine{padding-right:5px;gap:0}
+.recordLine .row.meal{padding-right:4px}
+.compact .recordLine{margin-right:-9px;padding-right:0}
+.detailList .row{gap:7px;overflow-wrap:anywhere}
+.detailList .row>span+span{white-space:nowrap}
+#toast.canUndo{display:flex;gap:14px;align-items:center;text-align:left;pointer-events:auto;
+  padding:4px 8px 4px 15px;border-color:#976cda9c;max-width:min(440px,calc(100% - 24px))}
+#toast.canUndo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#toast.canUndo button{min-height:44px;flex-shrink:0;padding:0 10px;color:#d9b8ff;background:#b489ff14;border-radius:12px}
+/* Garder la commande Annuler à portée du pouce sans couvrir la liste. */
+#sheet .sheetFoot{order:1}
+#sheet #toast.canUndo{position:static;transform:none;margin:0 auto 10px;flex-shrink:0}
+@media(max-width:399px){
+  .recordLine .badge{display:none}
+  .managed .food{gap:7px}
+  .managed .badge{height:33px;width:33px;border-radius:11px}
+  .managed .badge svg{width:18px;height:18px}
+}
+@media(max-width:359px){
+  .managed .badge{display:none}
+  .managed .food>svg{width:15px}
+  .recordLine .chips{font-size:10px;column-gap:5px}
+}
 #castInputs{margin-top:12px}
 .castField,.foodUnit{gap:9px}
 .castField input,.foodUnit input{margin:0}
@@ -117,8 +135,6 @@ body:after{opacity:.63}
   #nav{width:calc(100% - 14px);padding:4px}
   #nav button{font-size:10px}
   .mainAdd{font-size:15px;padding-inline:7px;gap:4px}
-  .addRow{gap:8px}
-  .addRow .speakBtn{font-size:14px;padding:8px 11px}
   .roleLine{padding-inline:13px 9px;grid-template-columns:minmax(0,1fr) 44px 46px 44px}
   .roleHeading>span{font-size:12px}
   .roleLine strong{font-size:16px}
@@ -165,3 +181,16 @@ body:after{opacity:.63}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .still *,.still *:before,.still *:after{animation:none!important;transition:none!important}
+
+/* Laisser les trois raccourcis d’ajout rapide accessibles sur la vue vide. */
+@media(max-width:569px) and (min-height:751px){
+  .emptyDay .dial{width:clamp(210px,calc(100svh - env(safe-area-inset-top,0px) - var(--safe) - 523px),min(78vw,33svh,310px));min-width:0}
+  .emptyDay .instruments{margin-bottom:12px}
+  .emptyDay .meters{padding-block:11px}
+  .emptyDay .meals{margin-top:17px}
+  .emptyDay .heading{margin-bottom:10px}
+  .emptyDay .shortcuts{margin-top:16px}
+  .emptyDay .shortcuts h2{margin-bottom:9px}
+  .emptyDay .quickItem{min-height:74px;padding:7px 4px;gap:4px}
+  .emptyDay .quickItem .badge{height:34px;width:34px}
+}

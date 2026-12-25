@@ -30,7 +30,7 @@ function learnHabits(hour=new Date().getHours()){
       const distance=Math.min(delta,24-delta);
       const score=(distance<=2?3:distance<=4?1.5:0.65)*(d>=shift(current,-10)?1.5:1);
       const sig=mealKey(r);
-      if(!already.has(sig)&&d!==day&&(!match||distance<=4))rank(meals,sig,r,d,score);
+      if(!already.has(sig)&&d!==day&&(!match||distance<=4)&&!r.items?.some(it=>!getFood(it.id)))rank(meals,sig,r,d,score);
       for(const it of r.items||[]){
         const f=getFood(it.id);
         if(!f||it.unit!==(f.unit||'g'))continue;

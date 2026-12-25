@@ -5,9 +5,10 @@
 const $ = (s, root=document) => root.querySelector(s);
 const KEYS = {days:'mesMacros-historique', goals:'mesMacros-objectifs', stars:'mesMacros-favoris',
     motion:'mesMacros-animations', units:'mesMacros-portions', custom:'mesMacros-aliments', wins:'mesMacros-celebrations',
-    roles:'mesMacros-roles', recipes:'mesMacros-recettes', suggestions:'mesMacros-suggestions', edits:'mesMacros-modifications'};
+    roles:'mesMacros-roles', recipes:'mesMacros-recettes', suggestions:'mesMacros-suggestions', edits:'mesMacros-modifications',
+    removed:'mesMacros-corbeille'};
 const DEFAULT = {days:{},goals:{calories:2600,proteines:105,glucides:365,lipides:80},
-    stars:[],motion:true,units:{},custom:[],wins:{},roles:{names:firstCast,days:{}},recipes:[],suggestions:true,edits:{}};
+    stars:[],motion:true,units:{},custom:[],wins:{},roles:{names:firstCast,days:{}},recipes:[],suggestions:true,edits:{},removed:[]};
 const keys = Object.keys(DEFAULT.goals);
 const labels = ['Calories','Protéines','Glucides','Lipides'];
 const colors = ['#c8a9ff','#f598d4','#46ebbf','#ffb46f'];
@@ -64,10 +65,19 @@ function commit(patch){
     return false;
   }
 }
-function notice(msg){
+let undoAction=null;
+function clearNotice(){
+  clearTimeout(toastTimer);undoAction=null;
+  const n=$('#toast');n.hidden=true;n.classList.remove('canUndo');n.replaceChildren();
+}
+function notice(msg,undo=null){
   const n=$('#toast'); clearTimeout(toastTimer);
   if(sheet.open)sheet.append(n);else document.body.append(n);
-  n.textContent=msg;n.hidden=false;toastTimer=setTimeout(()=>{n.hidden=true},2900);
+  undoAction=undo;
+  n.classList.toggle('canUndo',!!undo);
+  if(undo)n.innerHTML=`<span>${esc(msg)}</span>${button('cancelDelete','Annuler','plain')}`;
+  else n.textContent=msg;
+  n.hidden=false;toastTimer=setTimeout(clearNotice,undo?8000:2900);
 }
 const paths={
   journal:'M3 9.5 12 2l9 7.5v10a1.5 1.5 0 0 1-1.5 1.5H15v-7H9v7H4.5A1.5 1.5 0 0 1 3 19.5Z',
@@ -96,7 +106,6 @@ const paths={
   shield:'m12 2 8 3v7c0 5-5 9-8 10-3-1-8-5-8-10V5Z M8.5 12l2.5 2.5 5-5',
   info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 4v-5m0-3h.1',
   stage:'M3 9q5 1.6 10-1v6q0 5-5 7-5-2-5-7ZM5.8 12.5h.7m3-.2h.7M6 16q2 2 4-.3M8 6V3q6 2 13 .3v6q0 5-5 7M15 7.5h.6m2.5 0h.6M15 12q1.5-1.6 3 0',
-  mic:'M9 5a3 3 0 1 1 6 0v7a3 3 0 1 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',
   book:'M12 6Q7 3 2 5v14q5-2 10 1.5Q17 17 22 19V5q-5-2-10 1v14.5M5 9h3m-3 4h3m8-4h3m-3 4h3',
   spark:'m10 3 2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4ZM19 2v5m-2.5-2.5h5'
 };
@@ -108,7 +117,10 @@ const categoryIcon={'Féculents':'bowl','Pain & céréales':'bread','Protéines'
 function foodBadge(f){
   return badge(categoryIcon[f.category]||'bowl',({'Protéines':1,Laitages:1,Fruits:2,Légumes:2,'En-cas':3,'Pain & céréales':3,'Sauces & matières grasses':3})[f.category]||0);
 }
-function getFood(id){return data.custom.find(x=>x.id===id)||(Object.hasOwn(data.edits,id)?data.edits[id]:null)||ALIMENTS.find(x=>x.id===id)}
+function getFood(id){
+  if(data.removed.includes(id))return;
+  return data.custom.find(x=>x.id===id)||(Object.hasOwn(data.edits,id)?data.edits[id]:null)||originalFood(id);
+}
 function lines(d=day){return data.days[d]||[]}
 function panelHead(label,sub=''){return `<div class="pageTitle"><h1>${esc(label)}</h1>${sub?`<p>${esc(sub)}</p>`:''}</div>`}
 function chips(row){
@@ -184,6 +196,10 @@ function recent(){
   }
   return [...ids].slice(0,12);
 }
+function recordTrash(r,d,i){
+  const label=d==='star'?'Retirer '+r.nom+' des favoris':'Supprimer '+r.nom+' du journal';
+  return mini('trashRecord','trash',label,d+'|'+i,'remove');
+}
 function rowCard(r,i,mode='meal'){
   const first=r.items?.length===1?getFood(r.items[0].id):null;
   const desc=r.items?.length ? (r.items.length===1 ? measureText(r.items[0]) : `${r.items.length} aliments`)+(r.parts>1||r.servings?` · ${fmt(r.servings||1)}/${r.parts}`:''):'';
@@ -191,22 +207,23 @@ function rowCard(r,i,mode='meal'){
   const info=`${first?foodBadge(first):badge(mode==='star'?'star':'meal',mode==='star'?3:0)}
     <span class="grow">${sub?`<span class="meta">${esc(sub)}</span>`:''}<strong>${esc(r.nom)}</strong>${chips(r)}</span>
     <span class="kc">${energy(r)}</span>`;
-  return `<div class="card">${button(mode==='meal'?'detail':'fav-detail',info,'row meal',i)}
+  return `<div class="card"><div class="recordLine">${button(mode==='meal'?'detail':'fav-detail',info,'row meal',i)}
+    ${recordTrash(r,mode==='star'?'star':day,i)}</div>
     ${mode==='star'?button('fav-add',icon('plus',18)+' Ajouter '+(day===today()?'aujourd’hui':'le '+dateFormat(day)),'plain favAdd',i):''}</div>`;
 }
 function journal(){
   const meals=lines(), totals=sum(meals), habits=learnHabits(), quick=[...new Set([...habits.ids,...recent()])];
-  return `<div class="dashboard">
+  const picks=[...new Set([...quick,...usual])].filter(id=>getFood(id)).slice(0,meals.length?3:6);
+  return `<div class="dashboard${!meals.length&&!habits.meal?' emptyDay':''}">
     <section class="summary" aria-label="Bilan nutritionnel">${dial(totals.calories,data.goals.calories)}${meters(totals)}</section>
     <section class="meals">
       <div class="row heading"><div class="grow"><span class="eyebrow">${esc(dateFormat(day,day>=shift(today(),-1)?{weekday:'long',day:'numeric',month:'long'}:{weekday:'long',year:'numeric'}))}</span>
       <h1>${esc(dateTitle(day))}</h1></div>
       ${day===today()?`<span class="count">${meals.length} repas</span>`:button('now','Aujourd’hui','plain')}</div>
-      <div class="addRow">${button('new',icon('plus',22)+' Ajouter un repas','primary mainAdd')}
-      ${button('dictate',icon('mic',21)+' Dicter','secondary speakBtn')}</div>
+      ${button('new',icon('plus',22)+' Ajouter un repas','primary mainAdd')}
       ${habitCard(habits.meal)}
       ${meals.length?`<div class="stack">${meals.map((r,i)=>rowCard(r,i)).join('')}</div>`:''}
-      <div class="shortcuts ${meals.length?'withMeals':''}"><h2>${habits.ids.length?'Tes habitudes':quick.length?'Aliments récents':'Ajout rapide'}</h2><div class="quick">${[...new Set([...quick,...usual])].slice(0,meals.length?3:6).map(id=>{
+      <div class="shortcuts ${meals.length?'withMeals':''}" ${picks.length?'':'hidden'}><h2>${habits.ids.length?'Tes habitudes':quick.length?'Aliments récents':'Ajout rapide'}</h2><div class="quick">${picks.map(id=>{
         const f=getFood(id),portion=habits.portions.get(id);
         return button('quick',`${foodBadge(f)}<strong>${esc(f.name)}</strong>${portion?`<small>${esc(measureText(portion).split(' · ')[0])}</small>`:''}`,'quickItem',id);
       }).join('')}</div></div>
@@ -257,8 +274,8 @@ function settings(){
     ${panelHead('Réglages')}
     ${roleSettings()}
     <div class="box roleSettings"><div class="row">${badge('bowl',2)}
-      <div class="grow"><h2>Mes aliments</h2></div>${button('manage','Modifier','plain','','aria-label="Modifier mes aliments"')}</div>
-      <p>Catalogue, portions, aliments personnels et repas enregistrés</p></div>
+      <div class="grow"><h2>Mes aliments</h2></div>${button('manage','Gérer','plain','','aria-label="Gérer mes aliments"')}</div>
+      <p>Modifier, supprimer ou restaurer un aliment du catalogue</p></div>
     <form class="box" id="goals"><h2>Mes objectifs quotidiens</h2>${inputGrid(data.goals,true)}
     <label class="toggle"><input id="animations" type="checkbox" ${data.motion?'checked':''}> Animer le cadran et les célébrations</label>
     <label class="toggle"><input id="suggestions" type="checkbox" ${data.suggestions?'checked':''}> Proposer mes repas et portions habituels selon l’heure</label>
@@ -278,7 +295,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 3.1 &nbsp; · &nbsp; ${ALIMENTS.length+data.custom.length} aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 3.1.1 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={
@@ -290,6 +307,19 @@ const brandSources={
   rav:['Ravioli jambon fromage Lustucru','https://www.lustucru-selection.fr/produit/ravioli-jambon-fromage/']
 };
 const navigation=[['today','journal','Journal'],['favorites','star','Favoris'],['roles','stage','Rôles'],['history','chart','Historique'],['settings','gear','Réglages']];
+// Les cinq commandes conservent leurs éléments et leur position entre les vues.
+function renderNavigation(){
+  const nav=$('#nav');
+  if(!nav.childElementCount){
+    nav.innerHTML=navigation.map(([go,sym,name])=>button(go,icon(sym,22)+name,'')).join('');
+  }
+  for(const tab of nav.children){
+    const active=tab.dataset.go===page;
+    tab.classList.toggle('active',active);
+    if(active)tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
+  }
+}
 function render(){
   document.body.classList.toggle('still',!data.motion);
   document.body.dataset.page=page;
@@ -299,14 +329,19 @@ function render(){
   $('#day').value=day;$('#day').max=today();$('.next').disabled=day>=today();
   $('.prev').innerHTML=icon('left',17);$('.next').innerHTML=icon('right',17);
   $('#dayText').innerHTML=icon('calendar',16)+esc(dateFormat(day,{day:'numeric',month:'short'}));
-  $('#nav').innerHTML=navigation.map(([go,sym,name])=>button(go,icon(sym,22)+name,page===go?'active':'','',page===go?'aria-current="page"':'')).join('');
+  renderNavigation();
   root.innerHTML=({today:journal,favorites,history,roles:rolePage,settings})[page]();
   if($('#chart')){
     $('#chart').scrollLeft=$('#chart').scrollWidth;
     $('#chart').parentElement.classList.add('chartReveal');
   }
 }
-function goto(p){page=p;render();window.scrollTo(0,0)}
+function goto(p){
+  page=p;
+  render();
+  $('#pageScroll').scrollTop=0;
+  if(matchMedia('(min-width: 900px)').matches)window.scrollTo(0,0);
+}
 function onNewDay(){
   const now=today();
   if(now===lastDay||sheet.open)return;
@@ -335,7 +370,6 @@ function startDraft(old=null, index=-1, star=false){
   importRows=[];savedScroll=0;
 }
 function closeSheet(){
-  stopSpeech();
   if(sheet.contains($('#toast')))document.body.append($('#toast'));
   if(sheet.open)sheet.close();
   document.body.classList.remove('locked');
@@ -346,8 +380,8 @@ function closeSheet(){
 function dismiss(){
   if(['session','won'].includes(modal)){closeSheet();return}
   if(modal==='confirm'){if(confirmAction?.back)confirmAction.back();else closeSheet();return}
-  if(draft && ['choose','portion','recap','custom','manual','paste','importRows','voice'].includes(modal) &&
-     (draft.items.length||draft.raw||draft.manual?.nom||draft.spoken?.trim()||draft.changed)){
+  if(draft && ['choose','portion','recap','custom','manual','paste','importRows'].includes(modal) &&
+     (draft.items.length||draft.raw||draft.manual?.nom||draft.changed)){
     const old=modal;
     confirmDialog('Fermer la saisie ?','Les modifications de ce repas en cours seront perdues.','Quitter',closeSheet,()=>returnTo(old));return;
   }
@@ -355,7 +389,6 @@ function dismiss(){
 }
 function returnTo(m){
   if(m==='portion'&&editor)portionView();
-  else if(m==='voice')voiceView();
   else if(m==='choose')choose();
   else if(m==='custom')customView();
   else if(m==='manual')manualView();
@@ -364,11 +397,10 @@ function returnTo(m){
   else recap();
 }
 function show(m,title,body,actions='',back='',subtitle=''){
-  if(modal==='voice')stopSpeech();
   if(!sheet.open)lastFocus=document.activeElement;
   modal=m;
   if(sheet.contains($('#toast')))document.body.append($('#toast'));
-  $('#toast').hidden=true;
+  clearNotice();
   sheet.dataset.view=m;
   sheet.innerHTML=`<div class="sheetHead">${back?mini(back,'back','Retour'):''}<div class="grow">
     ${subtitle?`<span class="eyebrow">${esc(subtitle)}</span>`:''}<h2 tabindex="-1" id="sheetTitle">${esc(title)}</h2></div>
@@ -407,11 +439,11 @@ function portionEntry(food){
    <span class="kc">${energy(forItem(item))}</span>${icon('right',16)}`,'row food',food.id);
 }
 function choose(){
-  const categories=['Suggestions',...(data.custom.length?['Mes aliments']:[]),'Tous',...new Set(ALIMENTS.map(f=>f.category))];
+  const foods=allFoods();
+  const categories=['Suggestions',...(foods.some(f=>f.id.startsWith('u-'))?['Mes aliments']:[]),'Tous',...new Set(foods.filter(f=>!f.id.startsWith('u-')).map(f=>f.category))];
   const picking=draft.items.length||draft.index>=0||draft.recipe;
   show('choose',draft.recipe?'Ingrédients':picking?'Ajouter un aliment':'Ajouter un repas',
-    `${picking?'':tabButtons('choose')}<div class="searchArea"><div class="searchVoice"><label class="search">${icon('search')}<input id="foodSearch" type="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Rechercher un aliment" placeholder="Riz, œufs, pain de mie…" value="${esc(draft.query)}"></label>
-    ${mini('voice','mic','Dicter des aliments','','talk')}</div>
+    `${picking?'':tabButtons('choose')}<div class="searchArea"><label class="search">${icon('search')}<input id="foodSearch" type="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Rechercher un aliment" placeholder="Riz, œufs, pain de mie…" value="${esc(draft.query)}"></label>
     <div class="filters" id="cats">${categories.map(c=>button('filter',esc(c),draft.filter===c?'chosen':'',c)).join('')}</div></div>
     <div id="results"></div>`,
     draft.items.length?button('recap',`Voir ${draft.recipe?'la recette':'le repas'} (${draft.items.length}) ${icon('right',19)}`,'primary'):button('custom',icon('plus',17)+' Créer un aliment','plain full')+(picking?'':button('recipes',icon('book',17)+' Recettes','plain full')),
@@ -435,7 +467,8 @@ function refreshFoods(reset=true){
     title=out.length?`${out.length} résultat${out.length>1?'s':''}`:'Aucun aliment trouvé';
   } else if(cat==='Suggestions'){
     const frequent=learnHabits().ids;
-    out=[...new Set([...frequent,...rec,...data.custom.slice(-3).map(f=>f.id),...usual])].map(getFood).filter(Boolean);
+    out=[...new Set([...frequent,...rec,...all.filter(f=>f.id.startsWith('u-')).slice(-3).map(f=>f.id),...usual])].map(getFood).filter(Boolean);
+    if(!out.length)out=all.slice(0,12);
     title=frequent.length?'Habitudes et suggestions':rec.length?'Récents et suggestions':'Aliments courants';
   } else{
     out=cat==='Tous'?[...all].sort((a,b)=>a.name.localeCompare(b.name,'fr')):all.filter(f=>f.category===cat);
@@ -447,6 +480,7 @@ function refreshFoods(reset=true){
 }
 function openPortion(id,index=-1,back='choose',preset=null){
   let food=getFood(id);
+  if(!food&&index<0){notice('Cet aliment a été retiré du catalogue.');return}
   const item=index<0?(preset||newItem(food)):clone(draft.items[index]);
   if(food&&(food.unit||'g')!==item.unit)food=null;
   if(modal==='choose')savedScroll=$('.sheetBody').scrollTop;
@@ -470,7 +504,7 @@ function portionView(){
       ${food?.units.some(([name])=>name===item.label)?`<label class="toggle"><input id="remember" type="checkbox" ${editor.keep?'checked':''}> Garder cette mesure par défaut pour cet aliment</label>`:''}
     </div><div id="nutrition"></div></div>
     <p class="hint">Estimation selon la portion, la marque et la préparation.${brand?' Selon l’étiquette de '+esc(brand)+'.':''}</p>
-    ${data.custom.some(c=>c.id===item.id)&&index<0?button('forgetCustom','Supprimer cet aliment personnalisé','plain bad',item.id):''}`,
+    ${food&&index<0?button('trashFood',icon('trash',17)+' Supprimer du catalogue','plain bad full',item.id):''}`,
     button('addItem',icon('check')+(index<0?draft.recipe?'Ajouter à la recette':'Ajouter au repas':'Valider la modification'),'primary'),back,'Taille de la portion');
   updatePortion();
 }
@@ -586,17 +620,65 @@ function savePortion(){
   saveRows([{nom:draft.name.trim()||titleFor(draft.items),...estimate(),items:clone(draft.items),parts:draft.parts,...(draft.servings?{servings:draft.servings}:{})}]);
 }
 let viewStar=false;
+// Une correction porte sur la liste et la date d'origine, même si on
+// change d'onglet pendant les quelques secondes où l'on peut l'annuler.
+function replaceRecord(d,index,replacement,feedback,refresh){
+  const star=d==='star',before=star?data.stars:lines(d);
+  if(!before[index])return;
+  const after=before.slice();
+  if(replacement)after[index]=replacement;else after.splice(index,1);
+  const save=list=>commit(star?{stars:list}:{days:{...data.days,[d]:list}});
+  if(!save(after))return;
+  refresh();
+  notice(feedback,()=>{
+    if((star?data.stars:lines(d))!==after){notice('La liste a changé.');return}
+    if(!save(before))return;
+    if(modal==='manage')managerList();
+    else{
+      if(page!=='settings')render();
+      if(modal==='detail')detail(index,star);
+    }
+    notice('Suppression annulée');
+  });
+}
+function trashRecord(ref){
+  const [d,n]=ref.split('|'),index=Number(n),star=d==='star',r=(star?data.stars:lines(d))[index];
+  if(!r)return;
+  const manager=modal==='manage',fromDetail=modal==='detail';
+  if(manager)foodScroll=$('.sheetBody').scrollTop;
+  const refresh=()=>{
+    if(manager){if(modal==='manage')managerList();else manage()}
+    else{if(sheet.open)closeSheet();render()}
+  };
+  const remove=()=>replaceRecord(d,index,null,star?'Favori retiré':'Entrée supprimée',refresh);
+  if(r.items?.length>1){
+    const text=star?'Ton journal restera inchangé.':'Les totaux du jour seront recalculés.';
+    confirmDialog(star?'Retirer ce favori ?':'Supprimer le repas entier ?',`« ${r.nom} » contient ${r.items.length} aliments. ${text}`,'Supprimer',remove,()=>{
+      if(manager)manage();else if(fromDetail)detail(index,star);else closeSheet();
+    });
+  }else remove();
+}
+function removeIngredient(i){
+  const star=viewStar,index=viewIndex,r=(star?data.stars:lines())[index];
+  if(!r?.items?.[i]||r.items.length<2)return;
+  const items=r.items.filter((_,k)=>k!==i);
+  const nom=r.nom===titleFor(r.items)?titleFor(items):r.nom;
+  const updated={...r,items,nom,...sum(items.map(forItem),r.parts/(r.servings||1))};
+  replaceRecord(star?'star':day,index,updated,'Aliment retiré',()=>{
+    render();detail(index,star);
+  });
+}
 function detail(index,star=false){
   viewIndex=index;viewStar=star;draft=null;
   const r=(star?data.stars:lines())[index];if(!r)return;
   show('detail',r.nom,`
     ${stats(r,!!r.items?.length)}
     ${r.items?.length?`<div class="detailList"><h3>${r.parts>1||r.servings?'Plat entier · '+partDescription(r):'Composition'}</h3>
-      ${r.items.map(it=>`<div class="row"><span class="grow">${esc(it.name)}<span class="sub">${esc(measureText(it))}</span></span>
-        <span>${energy(forItem(it))}</span></div>`).join('')}</div>`:''}
+      ${r.items.map((it,i)=>`<div class="row"><span class="grow">${esc(it.name)}<span class="sub">${esc(measureText(it))}</span></span>
+        <span>${energy(forItem(it))}</span>${r.items.length>1?mini('removeIngredient','trash','Retirer '+it.name+(star?' du favori':' du repas'),i,'remove'):''}</div>`).join('')}</div>`:''}
     ${button('edit',icon('edit',18)+' Modifier '+(star?'le favori':'le repas'),'secondary full')}
     ${star?'':button('starMeal',icon('star',18)+' Ajouter aux favoris','plain full')}
-    ${button('remove',icon('trash',18)+' Supprimer','plain bad full')}`,
+    ${button('remove',icon('trash',18)+(star?' Retirer des favoris':r.items?.length>1?' Supprimer le repas entier':' Supprimer du journal'),'plain bad full')}`,
     star?button('fav-add','Ajouter '+(day===today()?'aujourd’hui':'le '+dateFormat(day)),'primary',index):button('copyMeal',icon('plus',18)+' Reprendre aujourd’hui','primary'),
     '',star?'Favori':[dateTitle(day),r.heure].filter(Boolean).join(' · '));
 }
@@ -643,6 +725,7 @@ function validBackup(o){
     Object.keys(d).every(k=>Object.hasOwn(KEYS,k))&&Object.entries(d.days).every(([day,list])=>validDay(day)&&records(list))&&
     keys.every(k=>range(d.goals[k],1000000))&&records(d.stars)&&typeof d.motion==='boolean'&&
     Object.entries(d.units).every(([key,v])=>id(key)&&measure(v))&&Array.isArray(d.custom)&&d.custom.every(f=>food(f)&&f.id.startsWith('u-')&&f.category==='Mes aliments')&&
+    (!Object.hasOwn(d,'removed')||(Array.isArray(d.removed)&&d.removed.every(k=>id(k)&&(originalFood(k)||d.custom.some(f=>f.id===k)))&&new Set(d.removed).size===d.removed.length))&&
     (!Object.hasOwn(d,'roles')||validRoles(d.roles))&&(!Object.hasOwn(d,'suggestions')||typeof d.suggestions==='boolean')&&
     (!Object.hasOwn(d,'recipes')||(Array.isArray(d.recipes)&&d.recipes.every(recipe)))&&
     (!Object.hasOwn(d,'edits')||(obj(d.edits)&&Object.entries(d.edits).every(([key,f])=>food(f)&&key===f.id&&originalFood(key)?.category===f.category&&originalFood(key))));
@@ -655,7 +738,7 @@ async function restore(file){
     if(!validBackup(obj))throw Error();
     const extras=[obj.data.roles?'les rôles':'',obj.data.recipes?'les recettes':'',obj.data.edits?'les fiches modifiées':''].filter(Boolean);
     confirmDialog('Restaurer la sauvegarde ?',`Cette copie contient ${Object.keys(obj.data.days).length} jours et ${obj.data.stars.length} favoris. Elle remplacera le journal, les favoris, les aliments personnels et les réglages${extras.length?', ainsi que '+extras.join(', '):''} sur cet appareil.`,'Restaurer',()=>{
-      if(commit(obj.data)){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
+      if(commit({removed:[],...obj.data})){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
     });
   }catch{notice('Sélectionne une sauvegarde JSON exportée par Mes Macros 3.')}
 }
@@ -717,10 +800,6 @@ function action(go,v){
     case 'serveOne':serveRecipe(i,1);break;
     case 'servePicked':serveRecipe(i,Number($('#howMany').value));break;
     case 'habit':repeatHabit();break;
-    case 'dictate':startDraft();voiceView();break;
-    case 'voice':voiceView();break;
-    case 'listen':listen();break;
-    case 'acceptVoice':acceptVoice();break;
     case 'favorites':case 'settings':case 'history': goto(go);break;
     case 'prev':case 'next':case 'selectDay':case 'now':{
       const d=go==='now'?today():go==='selectDay'?v:shift(day,go==='prev'?-1:1);
@@ -765,17 +844,13 @@ function action(go,v){
       $('.foodUnit:last-child input').focus();break;
     }
     case 'dropUnit':if(document.querySelectorAll('.foodUnit').length>1){document.querySelectorAll('.foodUnit')[i].remove();unitLabels()}break;
-    case 'undoFood':case 'removeFood':eraseFood();break;
-    case 'forgetCustom':{
-      const management=modal==='manage';
-      confirmDialog('Supprimer cet aliment ?','Les repas et les favoris déjà enregistrés resteront inchangés.','Supprimer',()=>{
-        const units={...data.units};delete units[v];
-        if(commit({custom:data.custom.filter(f=>f.id!==v),units})){
-          if(management){closeSheet();render();if(data.custom.length)manage()}
-          else{draft.filter='Suggestions';choose()}
-        }
-      },management?manage:portionView);break;
-    }
+    case 'undoFood':resetFood();break;
+    case 'trashFood':moveFood(v,true);break;
+    case 'restoreFood':moveFood(v,false);break;
+    case 'purgeFood':purgeFood(v);break;
+    case 'cancelDelete':{const undo=undoAction;clearNotice();undo?.();break}
+    case 'trashRecord':trashRecord(v);break;
+    case 'removeIngredient':removeIngredient(i);break;
     case 'manual':manualView();break;
     case 'starOnly':sendManual(true);break;
     case 'paste':pasteView();break;
@@ -798,13 +873,7 @@ function action(go,v){
       break;
     }
     case 'starMeal':if(commit({stars:[...data.stars,starred(lines()[viewIndex])]})){closeSheet();notice('Ajouté aux favoris')}break;
-    case 'remove':{
-      const star=viewStar,index=viewIndex;
-      confirmDialog(star?'Supprimer ce favori ?':'Supprimer ce repas ?',star?'Le journal restera inchangé.':'Les totaux de cette journée seront recalculés.','Supprimer',()=>{
-        const patch=star?{stars:data.stars.filter((_,idx)=>idx!==index)}:{days:{...data.days,[day]:lines().filter((_,idx)=>idx!==index)}};
-        if(commit(patch)){closeSheet();render();notice(star?'Favori supprimé':'Repas supprimé')}
-      },()=>detail(index,star));break;
-    }
+    case 'remove':trashRecord((viewStar?'star':day)+'|'+viewIndex);break;
     case 'yes':confirmAction?.fn();break;
     case 'no':if(confirmAction?.back)confirmAction.back();else closeSheet();break;
     case 'export':exportData();break;
@@ -822,7 +891,6 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{e.preventDefault();try{submitForm(e.target)}catch(err){notice(err.message)}});
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(t.id==='spoken')voicePreview();
   if(t.id==='manageSearch'){foodQuery=t.value;managerList();$('.sheetBody').scrollTop=0}
   if(t.id==='favSearch'){favQuery=t.value;$('#favList').innerHTML=favList()}
   if(t.id==='foodSearch'){draft.query=t.value;refreshFoods()}
@@ -855,6 +923,7 @@ sheet.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
 sheet.addEventListener('click',e=>{if(e.target!==sheet)return;const b=sheet.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)dismiss()});
 window.addEventListener('storage',e=>{
   if(!Object.values(KEYS).includes(e.key))return;
+  clearNotice();
   if(sheet.open){closeSheet();notice('Journal modifié dans une autre fenêtre. Données actualisées.')}
   loadData();render();
 });

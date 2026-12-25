@@ -1,14 +1,15 @@
 'use strict';
 // Le catalogue de référence n'est jamais réécrit. Les substitutions sont locales.
-function allFoods(){
-  return [...data.custom,...ALIMENTS.map(f=>data.edits[f.id]||f)];
+function allFoods(inBin=false){
+  const removed=new Set(data.removed);
+  return [...data.custom,...ALIMENTS.map(f=>data.edits[f.id]||f)].filter(f=>removed.has(f.id)===inBin);
 }
 function originalFood(id){return ALIMENTS.find(f=>f.id===id)}
 let foodPage='all',foodQuery='',foodScroll=0,editFoodId='';
 function manage(reset=false){
   if(reset){foodQuery='';foodPage='all';foodScroll=0}
   draft=null;
-  const pages=[['all','Catalogue'],['mine','Personnels'],['modified','Modifiés'],['journal','Journal'],['stars','Favoris']];
+  const pages=[['all','Catalogue'],['mine','Personnels'],['modified','Modifiés'],['journal','Journal'],['stars','Favoris'],['bin','Corbeille']];
   show('manage','Mes aliments',`<div class="searchArea"><label class="search">${icon('search')}<input type="search" id="manageSearch" aria-label="Rechercher dans mes aliments" placeholder="Rechercher…" value="${esc(foodQuery)}"></label>
     <div class="filters">${pages.map(([id,label])=>button('foodPage',label,id===foodPage?'chosen':'',id)).join('')}</div></div>
     <div id="manageList"></div>`,button('createFood',icon('plus',17)+' Créer un aliment','primary'),'','Réglages');
@@ -22,27 +23,67 @@ function managerList(){
   let rows=[],caption='';
   if(['stars','journal'].includes(foodPage)){
     const star=foodPage==='stars';
-    caption=star?'Modifier un favori':'Modifier uniquement le repas choisi';
+    caption=star?'Mes favoris':'Repas du journal';
     const list=star?['star']:Object.keys(data.days).sort().reverse();
     for(const d of list){
       (star?data.stars:lines(d)).forEach((r,i)=>{
         if(q&&!norm([r.nom,...(r.items||[]).map(it=>it.name)].join(' ')).includes(q))return;
         const sub=star?'Favori':dateFormat(d,{day:'numeric',month:'short',year:'numeric'})+' '+(r.heure||'');
-        rows.push(button('editRecord',`<span class="grow"><strong>${esc(r.nom)}</strong><span class="sub">${esc(sub)}</span></span><span class="kc">${energy(r)}</span>${icon('edit',17)}`,'row food',d+'|'+i));
+        rows.push(`<div class="managed">${button('editRecord',`<span class="grow"><strong>${esc(r.nom)}</strong><span class="sub">${esc(sub)}</span></span><span class="kc">${energy(r)}</span>${icon('edit',17)}`,'row food',d+'|'+i)}${recordTrash(r,d,i)}</div>`);
       });
     }
   }else{
-    const list=allFoods().filter(f=>(!q||matchesFood(f,q)||norm(f.name).includes(q))&&
-      (foodPage==='all'||(foodPage==='mine'?f.id.startsWith('u-'):data.edits[f.id]||data.units[f.id])));
+    const bin=foodPage==='bin';
+    const list=allFoods(bin).filter(f=>(!q||matchesFood(f,q)||norm(f.name).includes(q))&&
+      (bin||foodPage==='all'||(foodPage==='mine'?f.id.startsWith('u-'):data.edits[f.id]||data.units[f.id])));
     list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
     caption=`${list.length} aliment${list.length>1?'s':''}`;
     rows=list.map(f=>{
       const tag=f.id.startsWith('u-')?'Personnel':data.edits[f.id]||data.units[f.id]?'Personnalisé':'';
-      return button('editFood',`${foodBadge(f)}<span class="grow"><strong>${esc(f.name)}</strong>
-      <span class="sub">${tag?tag+' · ':''}${fmt(f.nutrition[0],1)} kcal / 100 ${f.unit||'g'}</span></span>${icon('edit',18)}`,'row food',f.id);
+      const info=`${foodBadge(f)}<span class="grow"><strong>${esc(f.name)}</strong>
+      <span class="sub">${tag?tag+' · ':''}${fmt(f.nutrition[0],1)} kcal / 100 ${f.unit||'g'}</span></span>`;
+      if(bin)return `<div class="managed"><div class="row food">${info}</div>
+        ${button('restoreFood','Restaurer','plain',f.id,'aria-label="Restaurer '+esc(f.name)+'"')}
+        ${f.id.startsWith('u-')?mini('purgeFood','trash','Supprimer définitivement '+f.name,f.id,'remove'):''}</div>`;
+      return `<div class="managed">${button('editFood',info+icon('edit',18),'row food',f.id)}
+        ${mini('trashFood','trash','Supprimer '+f.name+' du catalogue',f.id,'remove')}</div>`;
     });
   }
-  $('#manageList').innerHTML=`<div class="eyebrow resultsTitle">${esc(caption)}</div>${rows.join('')||'<p class="noResults">Aucun élément ici.</p>'}`;
+  const empty=foodPage==='bin'&&!q?'La corbeille est vide.':'Aucun élément ici.';
+  $('#manageList').innerHTML=`<div class="eyebrow resultsTitle">${esc(caption)}</div>${rows.join('')||'<p class="noResults">'+empty+'</p>'}`;
+  updateFoodCount();
+}
+function updateFoodCount(){
+  const count=$('#foodCount');
+  if(count)count.textContent=allFoods().length;
+}
+// Les fiches retirées sont exclues des prochains ajouts. Les entrées du
+// journal, les recettes et les favoris conservent leurs propres valeurs.
+function moveFood(id,remove){
+  const f=allFoods(!remove).find(x=>x.id===id);
+  if(!f)return;
+  const removed=remove?[...data.removed,id]:data.removed.filter(x=>x!==id);
+  if(!commit({removed}))return;
+  if(modal==='manage')managerList();
+  else if(modal==='editFood')manage();
+  else if(modal==='portion'||modal==='choose'){
+    draft.filter='Suggestions';draft.query='';savedScroll=0;
+    render();choose();
+  }else if(page==='settings')updateFoodCount();
+  else render();
+  if(remove)notice(f.name+' retiré du catalogue',()=>moveFood(id,false));
+  else notice('Aliment restauré');
+}
+function purgeFood(id){
+  const f=data.custom.find(x=>x.id===id);
+  if(!f||!data.removed.includes(id))return;
+  foodScroll=$('.sheetBody').scrollTop;
+  confirmDialog('Supprimer définitivement ?',`La fiche « ${f.name} » sera effacée. Les repas, favoris et recettes déjà enregistrés garderont leurs valeurs.`,'Supprimer',()=>{
+    const units={...data.units};delete units[id];
+    if(commit({units,custom:data.custom.filter(x=>x.id!==id),removed:data.removed.filter(x=>x!==id)})){
+      manage();notice('Fiche supprimée définitivement');
+    }
+  },()=>manage());
 }
 function foodUnitRow([label,weight]){
   return `<div class="row foodUnit"><input required type="text" name="label" aria-label="Nom de la portion" maxlength="45" placeholder="Ex. bol" value="${esc(label)}">
@@ -77,7 +118,7 @@ function editFood(id){
       <div id="foodUnits">${units.map(foodUnitRow).join('')}</div>${button('moreUnit',icon('plus',18)+' Ajouter une portion','plain full')}</div>
     <p>Cette fiche servira aux prochains ajouts. Les repas, favoris et recettes déjà enregistrés gardent leurs valeurs.</p>
     ${reset?button('undoFood','Rétablir la fiche d’origine','plain full'):''}
-    ${id?.startsWith('u-')?button('removeFood',icon('trash',18)+' Supprimer cet aliment','plain bad full'):''}
+    ${f?button('trashFood',icon('trash',18)+' Supprimer du catalogue','plain bad full',f.id):''}
     </form>`,'<button form="foodForm" class="primary">Enregistrer l’aliment</button>','manageBack','Mes aliments');
   unitLabels();
 }
@@ -100,13 +141,14 @@ function saveFood(form){
     manage();notice('Aliment enregistré');
   }
 }
-function eraseFood(){
-  const id=editFoodId,base=originalFood(id);
-  confirmDialog(base?'Rétablir la fiche d’origine ?':'Supprimer l’aliment ?','Les repas, favoris et recettes déjà enregistrés resteront inchangés.',base?'Rétablir':'Supprimer',()=>{
+function resetFood(){
+  const id=editFoodId;
+  if(!originalFood(id))return;
+  confirmDialog('Rétablir la fiche d’origine ?','Les repas, favoris et recettes déjà enregistrés resteront inchangés.','Rétablir',()=>{
     const units={...data.units},edits={...data.edits};
     delete units[id];delete edits[id];
-    if(commit({units,edits,custom:data.custom.filter(f=>f.id!==id)})){
-      manage();notice(base?'Fiche d’origine rétablie':'Aliment supprimé');
+    if(commit({units,edits})){
+      manage();notice('Fiche d’origine rétablie');
     }
   },()=>editFood(id));
 }

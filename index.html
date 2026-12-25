@@ -11,32 +11,33 @@
   <link rel="icon" href="icon-192.png?v=3.0">
   <link rel="apple-touch-icon" href="icon-192.png?v=3.0">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=3.1">
-  <link rel="stylesheet" href="interface.css?v=3.1">
+  <link rel="stylesheet" href="style.css?v=3.1.1">
+  <link rel="stylesheet" href="interface.css?v=3.1.1">
   <script defer src="aliments.js?v=3.1"></script>
   <script defer src="roles.js?v=3.1"></script>
-  <script defer src="catalogue.js?v=3.1"></script>
-  <script defer src="repas.js?v=3.1"></script>
-  <script defer src="dictee.js?v=3.1"></script>
-  <script defer src="script.js?v=3.1"></script>
+  <script defer src="catalogue.js?v=3.1.1"></script>
+  <script defer src="repas.js?v=3.1.1"></script>
+  <script defer src="script.js?v=3.1.1"></script>
 </head>
 <body>
-  <header class="top">
-    <button class="logo" data-go="today" aria-label="Mes Macros, aujourd’hui">
-      <svg viewBox="0 0 42 42" aria-hidden="true">
-        <path d="M3 15V11L21 1l18 10v5M39 26v5L21 41 3 31v-5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M3 28 11 11l10 12 10-12 8 17h-5l-4.3-9.2L21 30l-8.7-11.2L8 28z" fill="currentColor"/>
-      </svg><span>MES <b>MACROS</b></span>
-    </button>
-    <div id="dayControls">
-      <button class="square prev" data-go="prev" aria-label="Jour précédent"></button>
-      <label id="dayPicker"><span id="dayText"></span><input aria-label="Date du journal" type="date" id="day"></label>
-      <button class="square next" data-go="next" aria-label="Jour suivant"></button>
-    </div>
-    <div id="status" hidden></div>
-  </header>
-  <div id="warning" hidden role="alert"></div>
-  <main id="root"></main>
+  <div id="pageScroll">
+    <header class="top">
+      <button class="logo" data-go="today" aria-label="Mes Macros, aujourd’hui">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <path d="M3 15V11L21 1l18 10v5M39 26v5L21 41 3 31v-5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M3 28 11 11l10 12 10-12 8 17h-5l-4.3-9.2L21 30l-8.7-11.2L8 28z" fill="currentColor"/>
+        </svg><span>MES <b>MACROS</b></span>
+      </button>
+      <div id="dayControls">
+        <button class="square prev" data-go="prev" aria-label="Jour précédent"></button>
+        <label id="dayPicker"><span id="dayText"></span><input aria-label="Date du journal" type="date" id="day"></label>
+        <button class="square next" data-go="next" aria-label="Jour suivant"></button>
+      </div>
+      <div id="status" hidden></div>
+    </header>
+    <div id="warning" hidden role="alert"></div>
+    <main id="root"></main>
+  </div>
   <nav aria-label="Navigation principale" id="nav"></nav>
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status" hidden></div>
