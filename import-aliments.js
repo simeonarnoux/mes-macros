@@ -71,7 +71,7 @@ function classifyFoods(foods){
   return foods.map(food=>{
     const key=norm(food.name),current=active.get(key);
     if(current){
-      if(inMyFoods(current))return {food,reason:'Déjà dans Ma liste',selected:false};
+      if(inMyFoods(current))return {food,reason:'Déjà dans les favoris',selected:false};
       // Si la portion demandée existe déjà, la proposer en premier sans
       // toucher aux mesures et aux fiches personnalisées.
       const [label,weight]=food.units[0];
@@ -91,7 +91,11 @@ function storeFoodList(foods){
   if(!fresh.length)return 0;
   const custom=data.custom.slice(),savedFoods=data.savedFoods.slice(),units={...data.units};
   for(const {food,link,preferred} of fresh){
-    if(link)savedFoods.push(link);
+    if(link&&link.startsWith('u-')){
+      const i=custom.findIndex(f=>f.id===link);
+      custom[i]={...custom[i],favorite:true};
+    }
+    else if(link)savedFoods.push(link);
     else custom.push({...food,id:'u-'+idGen()});
     if(preferred)units[link]=preferred;
   }
@@ -113,7 +117,7 @@ function backFromFoodImport(){
 }
 function foodPasteView(error=''){
   show('foodPaste','Importer une liste',`
-    <p class="importIntro">Enregistre tes aliments et leurs portions pour les retrouver à chaque repas. Ton journal reste inchangé.</p>
+    <p class="importIntro">Ces aliments rejoindront tes favoris. Ton journal reste inchangé.</p>
     <div class="row between pasteToolbar"><label for="foodPaste">Ta liste</label>
       ${navigator.clipboard?.readText?button('readFoodClipboard',icon('clipboard',17)+' Coller','plain'):''}</div>
     <textarea id="foodPaste" rows="6" aria-describedby="foodError" placeholder="${esc(foodExample)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(foodBatch.raw)}</textarea>
@@ -130,7 +134,7 @@ function foodPasteView(error=''){
       <p>Exemple avec une tranche de 20 g</p>
       <pre>${esc(foodExample)}</pre>
       <p>Tu peux ajouter une deuxième portion à la fin de la ligne avec <code>;grande tranche;35</code>.</p>
-    </details>`,button('checkFoodList','Vérifier la liste '+icon('right',17),'primary'),'backFromFoodImport','Mes aliments');
+    </details>`,button('checkFoodList','Vérifier la liste '+icon('right',17),'primary'),'backFromFoodImport','Favoris');
 }
 async function pasteFoodClipboard(){
   const input=$('#foodPaste'),before=input.value;
@@ -173,17 +177,18 @@ function foodReview(){
   const rows=foodBatch.rows,available=rows.filter(x=>!x.reason),skipped=rows.filter(x=>x.reason);
   const items=available.map(({food:f,selected,link},i)=>{
     const [portion,size]=f.units[0];
-    const macros=Object.fromEntries(keys.map((k,j)=>[k,f.nutrition[j]]));
-    const label=f.units.map(([name,weight])=>esc(name)+' · '+fmt(weight,2)+' '+f.unit).join(' / ');
+    const preview=forItem({weight:size,qty:1,unit:f.unit,nutrition:f.nutrition});
+    const label=isByCount(f)?portionName(portion):portionName(portion)+' · '+fmt(size,3)+' '+f.unit;
+    const others=f.units.slice(1).map(([name,weight])=>esc(name)+' · '+fmt(weight,2)+' '+f.unit);
     return `<label class="foodPreview">
       <input type="checkbox" data-batch="${i}" aria-label="Ajouter ${esc(f.name)}" ${selected?'checked':''}>
       <span class="grow"><strong>${esc(f.name)}</strong>
+        <span class="importPortion">${esc(label)}</span>
+        ${chips(preview)}
+        ${others.length?`<span class="importPortion">${others.join(' / ')}</span>`:''}
         ${link?'<span class="linkedFood">Fiche du catalogue conservée</span>':''}
-        <span class="importPortion">${label}</span>
-        <span class="importEnergy">${fmt(f.nutrition[0],2)} kcal pour 100 ${f.unit}</span>
-        ${chips(macros)}
       </span>
-      <span class="importServing">${fmt(f.nutrition[0]*size/100,0)} <small>kcal</small><small>par ${esc(portion)}</small></span>
+      <span class="importServing">${energy(preview)}</span>
     </label>`;
   }).join('');
   const skippedText=skipped.length?`<section class="importSkipped">
@@ -192,11 +197,11 @@ function foodReview(){
     ${skipped.map(x=>`<div><strong>${esc(x.food.name)}</strong><span>${x.reason}</span></div>`).join('')}
   </section>`:'';
   show('foodReview','Vérifie tes aliments',`
-    ${available.length?'<p>Les aliments cochés rejoindront « Ma liste ». Les macros sont indiquées pour 100 g ou 100 ml.</p>':''}
+    ${available.length?'<p>Les aliments cochés rejoindront tes favoris. Les calories et les macros correspondent à la première portion de chaque fiche.</p>':''}
     ${items}${skippedText}
     ${available.length?button('backFoodPaste',icon('edit',16)+' Corriger la liste','plain full'):''}`,
     available.length?button('saveFoodList','','primary'):button('backFoodPaste','Modifier la liste','primary'),
-    'backFoodPaste','Mes aliments');
+    'backFoodPaste','Favoris');
   updateFoodSelection();
 }
 function updateFoodSelection(){
@@ -214,11 +219,10 @@ function saveFoodList(){
   const source=foodBatch.source;
   foodBatch=null;
   if(source==='journal'){
-    draft.raw='';draft.filter='Ma liste';draft.query='';savedScroll=0;
+    draft.raw='';draft.filter='Favoris';draft.query='';savedScroll=0;
     render();choose();
   }else{
-    foodPage='mine';foodQuery='';foodScroll=0;
-    manage();
+    closeSheet();showFavorites();
   }
   notice(count===1?'Aliment enregistré':count+' aliments enregistrés');
 }

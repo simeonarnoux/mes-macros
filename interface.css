@@ -315,3 +315,100 @@ body:after{opacity:.63}
 @media(hover:hover){
   .stageMonth:enabled:hover,.roleYears button:enabled:hover{background-color:#b586ff17}
 }
+
+/* Favoris partagés entre la cuisine et le journal. */
+.kitchen .pageTitle{margin:12px 0}
+.kitchen .pageTitle button{padding-inline:6px;min-height:44px}
+.kitchen .shelf{margin:0 0 15px}
+.libraryActions{display:grid;grid-template-columns:1.55fr 1fr;gap:10px;margin-bottom:14px}
+.libraryActions button{font-size:15px;min-height:46px;padding:10px 6px}
+.libraryActions .primary svg,.saveQuick svg{stroke-width:2.2}
+.kitchen .search input[type=search]{font-size:16px;min-width:0}
+.kitchen .empty{padding:27px 19px}
+.kitchen .empty h2{font-size:19px}
+.kitchen .stack{margin:0;gap:9px}
+.savedHead{min-height:50px;color:#c9bddc;font-size:13px;gap:5px}
+.savedHead button{padding-inline:6px;min-height:44px;flex-shrink:0}
+.kitchen .noResults{margin-top:22px;text-align:center}
+.favoriteCard{display:flex;align-items:center;padding-right:10px;gap:4px;
+  background:linear-gradient(112deg,#231d36f0,#171325 86%);border-color:#b99df32e}
+.favoriteCard>.row{flex:1;padding:13px 8px 13px 13px;gap:11px;min-width:0}
+.favoriteCard .sub{margin-top:3px;color:#c6bbdc}
+.favoriteCard .kc{font:700 17px/1.1 var(--ui)}
+.favoriteCard .kc small{display:block;margin-top:3px;text-align:right;font:400 11px/1.1 -apple-system,system-ui,sans-serif}
+.favoriteCard .chips{font-size:11.5px;column-gap:8px;line-height:1.4}
+.favoriteCard .saveQuick,.favoriteCard .unpin,.portionActions .remove{width:44px;height:44px;border-radius:14px}
+.favoriteCard .saveQuick{background:linear-gradient(120deg,#d9bcff,#ab81ff);box-shadow:inset 0 1px 0 #f7eaff70,0 4px 17px #8f4bfc1c;color:#220e3b}
+.favoriteCard .unpin,.portionActions .remove{background:#ff84a510;border:1px solid #ff84a52b;color:#ffa7be}
+.favoriteCard .row>svg{color:var(--accent)}
+.portionActions{display:flex;align-items:center;gap:12px;margin:12px 0 0}
+.portionActions .pinFood{min-height:44px;background:#b787ff0c;border:1px solid #b787ff36;border-radius:14px}
+.pinFood{color:#c6b8db}
+.pinFood[aria-pressed=true],.savedInfo{color:#fcbd7c}
+.pinFood[aria-pressed=true] svg{fill:#ffb36b42}
+.savedInfo{text-align:center;margin:15px 0 4px}
+.stepper label{width:138px;letter-spacing:0}
+#sheet[data-view=manage] .filters{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#sheet[data-view=manage] .filters button{grid-column:auto;min-height:40px;padding-inline:0}
+.managed .pinFood{height:44px;width:44px}
+.managed .pinFood[aria-pressed=true] svg{fill:#ffbd79bd}
+.managed .food .sub{color:#c6bcd7}
+.foodPreview .grow{min-width:0;overflow-wrap:anywhere}
+.foodPreview .chips{margin:6px 0}
+.foodPreview .importServing small:last-child{display:inline}
+#sheet[data-view=editFood]{background:linear-gradient(154deg,#211932,#151221 77%)}
+#foodForm{display:grid;gap:15px;min-width:0;grid-template-columns:minmax(0,1fr);padding:3px 0}
+.foodIdentity{display:grid;grid-template-columns:minmax(0,1fr) 80px;gap:10px}
+#matchingFood{padding:13px;border:1px solid #b67cff40;border-radius:15px;background:#a465ff10;overflow-wrap:anywhere}
+#matchingFood p{font-size:13px;margin:6px 0 0}
+#matchingFood button{margin:12px 0 9px;font-size:14px}
+#foodForm h3{margin:0 0 9px;overflow-wrap:anywhere;letter-spacing:-.25px}
+#foodForm label,.portionLabels{font-size:13px;color:#d4cae5}
+#foodForm input,#foodForm select{padding-block:10px;margin-top:5px;min-height:45px}
+#foodForm .foodUnit input{margin:0}
+#foodForm .tabs{gap:4px;padding:4px}
+#foodForm .tabs button{min-height:40px;font-size:15px}
+#foodForm .selected{color:#e2cbff;background:linear-gradient(115deg,#493366,#34224e);border-color:#b882ff69}
+#foodForm .portionLabels,#foodForm .foodUnit{grid-template-columns:minmax(0,1fr) minmax(92px,.66fr)}
+#foodForm .foodUnit:not(:only-child),#foodMeasures:has(.foodUnit+.foodUnit) .portionLabels{grid-template-columns:minmax(0,1fr) minmax(90px,.6fr) 42px}
+#foodForm .portionLabels{margin-bottom:5px}
+#foodForm .foodUnit{margin:0}
+#foodForm .foodUnit+.foodUnit{margin-top:7px}
+#foodForm #basisTitle{white-space:nowrap}
+#foodForm .measureTools{display:flex;align-items:center;gap:9px;justify-content:space-between;margin-bottom:-7px}
+.measureTools p{font-size:12px;line-height:1.3}
+.measureTools button{flex:none;font-size:13px;gap:3px}
+#foodMacros .inputGrid{column-gap:12px;row-gap:9px}
+#foodMacros h3{color:#e5cfff}
+#foodMacros label:before{content:'';display:inline-block;width:6px;height:6px;margin-right:6px;vertical-align:2px;background:#c8a9ff;border-radius:50%}
+#foodMacros label:nth-child(2):before{background:#f598d4}
+#foodMacros label:nth-child(3):before{background:#46ebbf}
+#foodMacros label:nth-child(4):before{background:#ffb46f}
+#foodPreview{border:1px solid #b67cff40;background:linear-gradient(115deg,#a465ff1f,#9855f90b);border-radius:15px;padding:13px;
+  color:#d5c7e9;line-height:1.4;font-size:13px;overflow-wrap:anywhere}
+#foodPreview strong,#foodPreview .kc{font:700 16px/1.3 var(--ui);color:#f4eaff}
+#foodPreview .chips{font-size:12px;column-gap:14px}
+#foodForm .hint{margin:0}
+#editError{font-size:14px;color:#ffafbb}
+#editError:empty{display:none}
+@media(max-width:425px){
+  .favoriteCard>.row{gap:8px;padding:12px 5px 12px 10px}
+  .favoriteCard .badge{height:31px;width:31px;border-radius:11px}
+  .favoriteCard .badge svg{width:18px;height:18px}
+  .favoriteCard .chips{font-size:11px;column-gap:6px}
+  .favoriteCard .kc{font-size:16px}
+  .managed{gap:2px}
+  #manageList .managed .badge{display:none}
+}
+@media(max-width:370px){
+  .favoriteCard .badge{display:none}
+  .libraryActions{gap:7px}
+  .libraryActions button{font-size:14px;gap:5px}
+  #sheet[data-view=manage] .filters button{font-size:11px}
+  #foodForm .foodUnit:not(:only-child),#foodMeasures:has(.foodUnit+.foodUnit) .portionLabels{grid-template-columns:minmax(0,1fr) 80px 42px}
+  #foodForm input,#foodForm select{padding-inline:9px}
+}
+@media(max-height:750px){
+  #foodForm{gap:11px}
+  #foodForm input,#foodForm select{min-height:42px;padding-block:8px}
+}
