@@ -65,7 +65,7 @@ function stageArt(){
     </g>
    </g></svg>`;
 }
-const counted = n => n===1?'rôle effectué':'rôles effectués';
+const counted = n => n<=1?'rôle effectué':'rôles effectués';
 function rolePage(){
   const list=castOn(day),total=totalRoles(list);
   return `<section class="narrow rolesPage">
@@ -138,4 +138,110 @@ function saveCast(form){
     $('.roleSettings p').textContent=names.join(' · ');
     notice('Rôles enregistrés');
   }
+}
+
+// Les statistiques relisent les journées sauvegardées, même après un changement
+// de saison. Aucun total dérivé n'est écrit dans la sauvegarde.
+const stageMonths=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const stageLabels=['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Août','Sep','Oct','Nov','Déc'];
+const roleTones=['#c59bff','#64e4c9','#ffadca','#ffc181','#c6bdff'];
+const yearNow=()=>Number(today().slice(0,4));
+let selectedRoleYear=null,selectedRoleMonth=null;
+const roleYear=()=>Math.min(selectedRoleYear??yearNow(),yearNow());
+const stageDays=n=>fmt(n,0)+(n<=1?' jour':' jours');
+const stageCount=n=>fmt(n,0)+(n<=1?' rôle':' rôles');
+
+function annualRoles(year,roles=data.roles,through=today()){
+  const period=()=>({total:0,days:0,counts:new Map()});
+  const summary=period(),months=Array.from({length:12},period);
+  const dates=Object.keys(roles.days).filter(d=>d.startsWith(year+'-')&&d<=through).sort();
+  for(const d of dates){
+    const played=roles.days[d].filter(r=>r.n>0);
+    if(!played.length)continue;
+    const month=months[Number(d.slice(5,7))-1];
+    for(const group of [summary,month]){
+      group.days++;
+      for(const {name,n} of played){
+        const key=roleKey(name),prev=group.counts.get(key);
+        group.counts.set(key,{name,n:(prev?.n||0)+n});
+        group.total+=n;
+      }
+    }
+  }
+  return {...summary,months};
+}
+function selectRoleYear(year){
+  if(!Number.isInteger(year)||year<1000||year>yearNow())return;
+  selectedRoleYear=year===yearNow()?null:year;
+  selectedRoleMonth=null;
+}
+function roleYearControls(){
+  const year=roleYear();
+  return `<div class="roleYears" role="group" aria-label="Année des spectacles">
+    ${button('roleYear',icon('left',19),'square',-1,`aria-label="Année précédente" ${year<=1000?'disabled':''}`)}
+    <strong aria-live="polite">${year}</strong>
+    ${button('roleYear',icon('right',19),'square',1,`aria-label="Année suivante" ${year>=yearNow()?'disabled':''}`)}
+  </div>`;
+}
+function moveRoleYear(step){
+  if(![-1,1].includes(step))return;
+  selectRoleYear(roleYear()+step);
+  render();
+  const next=$('.roleYears [data-v="'+step+'"]');
+  (next.disabled?$('.roleYears button:not(:disabled)'):next).focus({preventScroll:true});
+}
+function monthColumns(summary,year){
+  const max=Math.max(1,...summary.months.map(m=>m.total));
+  const now=today().slice(0,7);
+  return summary.months.map(({total,days},i)=>{
+    const future=year+'-'+String(i+1).padStart(2,'0')>now;
+    const label=stageMonths[i]+' '+year;
+    const value=future?'À venir':total?stageCount(total)+' sur '+stageDays(days):'Aucun rôle';
+    const attrs=`aria-label="${label}, ${value}" aria-pressed="${selectedRoleMonth===i}" ${future||!summary.total?'disabled':'aria-controls="stageBreakdown"'}`;
+    const bar=total?`<span class="stageBar" style="height:${total/max*100}%"><b>${total}</b></span>`:'<i></i>';
+    return button('roleMonth',`<span class="stageTrack">${bar}</span><span class="monthName">${stageLabels[i]}</span>`,'stageMonth',i,attrs);
+  }).join('');
+}
+function roleBreakdown(summary,year){
+  const i=selectedRoleMonth;
+  const group=i===null?summary:summary.months[i];
+  const period=i===null?'Année '+year:stageMonths[i]+' '+year;
+  const order=[...summary.counts.values()].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'fr'));
+  const rows=order.map(({name},index)=>{
+    const n=group.counts.get(roleKey(name))?.n||0;
+    const share=group.total?n/group.total*100:0;
+    return `<li><strong>${esc(name)}</strong><span class="stageRatio" aria-hidden="true"><i style="width:${share}%;--tone:${roleTones[index%roleTones.length]}"></i></span><b>${fmt(n,0)}</b></li>`;
+  }).join('');
+  return `<div class="stageNote">${i===null?
+    '<span>Choisis un mois pour voir le détail.</span>':
+    `<strong>${stageMonths[i]} · ${group.total?stageCount(group.total)+' · '+stageDays(group.days):'Aucun rôle'}</strong>
+    ${button('roleMonth',icon('back',15)+' Année','plain',-1,'aria-label="Revenir à toute l’année"')}`}</div>
+    <div class="stageByRole">
+      <div class="between"><h2>Par rôle</h2><span>${period}</span></div>
+      <ul>${rows}</ul>
+    </div>`;
+}
+function chooseRoleMonth(index){
+  if(!Number.isInteger(index)||index< -1||index>11)return;
+  const previous=selectedRoleMonth;
+  selectedRoleMonth=index===-1||index===previous?null:index;
+  const columns=document.querySelectorAll('.stageMonth');
+  columns.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selectedRoleMonth)));
+  $('#stageBreakdown').innerHTML=roleBreakdown(annualRoles(roleYear()),roleYear());
+  if(index===-1)columns[previous]?.focus({preventScroll:true});
+}
+function roleStats(){
+  const year=roleYear(),summary=annualRoles(year);
+  const detail=summary.total?
+    `<div id="stageBreakdown" aria-live="polite" aria-atomic="true">${roleBreakdown(summary,year)}</div>`:
+    `<div class="stageEmpty"><p>Aucun rôle enregistré en ${year}.</p>
+    ${button('roles',icon('stage',18)+' Ouvrir le compteur','secondary')}</div>`;
+  return `<section class="box roleReport" aria-label="Bilan des rôles en ${year}">
+    <div class="stageTotals">
+      <div><h2><strong>${fmt(summary.total,0)}</strong> ${counted(summary.total)}</h2>
+      <p>${icon('calendar',16)} ${stageDays(summary.days)} sur scène</p></div>${stageArt()}
+    </div>
+    <div class="stagePlot" role="group" aria-label="Rôles par mois en ${year}">${monthColumns(summary,year)}</div>
+    ${detail}
+  </section>`;
 }

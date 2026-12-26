@@ -233,3 +233,85 @@ body:after{opacity:.63}
   .foodPreview strong{font-size:15px}
 }
 .linkedFood{display:block;color:#ccabff;margin-top:3px;font-size:12px}
+
+/* Statistiques des spectacles */
+.historyPage .pageTitle{min-height:44px;margin:12px 0 14px;gap:4px}
+.historyPage .shelf{margin:0 0 14px}
+.roleYears{display:flex;align-items:center;justify-content:center;flex:none;border:1px solid #c098ff3d;
+  background:#281d3a80;color:#e0c3ff;box-shadow:inset 0 1px 0 #fefaff08;border-radius:14px}
+.roleYears strong{font:700 18px/1 var(--ui);min-width:51px;text-align:center;letter-spacing:.3px}
+.roleYears button{height:42px;width:42px;color:inherit}
+.roleReport{
+  --inset:clamp(14px,4.4vw,25px);
+  padding:0 var(--inset) 14px;position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 86% 0%,#7834da38,transparent 45%),linear-gradient(145deg,#241a36,#171224 67%,#191428);
+  border:1px solid #b580ff42;border-radius:21px;box-shadow:inset 0 1px 0 #f7eaff14,0 12px 37px #160a3170
+}
+.roleReport:before{content:"";position:absolute;top:-1px;height:1px;left:8%;width:42%;background:linear-gradient(90deg,transparent,#e6c6ff,transparent)}
+.stageTotals{display:flex;align-items:center;justify-content:space-between;position:relative;min-height:105px;padding:17px 0 15px}
+.stageTotals h2{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;font-size:clamp(15px,4.25vw,19px);color:#e4d8fa;line-height:1.15}
+.stageTotals h2 strong{font:700 clamp(38px,11vw,51px)/1 var(--ui);letter-spacing:-.04em;color:#fbf6ff;text-shadow:0 0 21px #ba85ff58}
+.stageTotals p{display:flex;align-items:center;gap:7px;font-size:13px;margin:6px 0 0;color:#ccbddf}
+.stageTotals p svg{color:#c39aff}
+.stageTotals .stageArt{width:32%;height:auto;max-height:105px;margin:-8px -2% -8px 0;flex-shrink:0}
+.stagePlot{--plot:clamp(100px,14svh,148px);position:relative;padding-top:21px;margin:1px -5px 0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));isolation:isolate}
+.stagePlot:before{content:"";position:absolute;inset:21px 0 auto;height:var(--plot);pointer-events:none;z-index:-1;
+  background:linear-gradient(0deg,#c994ff12,transparent 55%),repeating-linear-gradient(90deg,#bd98ff24 0 3px,transparent 3px 6px) top/100% 1px repeat-x,
+  repeating-linear-gradient(0deg,#c09dff18 0 1px,transparent 1px 25%);border-bottom:1px solid #bd92ff4d}
+.stageMonth{display:block;color:#bfb5d0;border-radius:7px;position:relative;min-width:0}
+.stageTrack{display:flex;align-items:flex-end;justify-content:center;width:100%;height:var(--plot)}
+.stageBar{display:block;position:relative;width:58%;min-height:2px;max-width:27px;border-radius:5px 5px 1px 1px;
+  background:linear-gradient(to bottom,#d8bbff,#ad77fe 28%,#8745e897 80%,#9f63fc62);
+  box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px #d598ff59,0 -3px 13px #9f53ff30}
+.stageBar b{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font:700 clamp(11px,3vw,14px)/1 var(--ui);color:#f3e7ff}
+.stageTrack i{width:5px;height:5px;margin-bottom:-2px;border-radius:100%;background:#86769c}
+.monthName{display:block;padding:10px 0 6px;font-size:clamp(10px,2.7vw,12px);letter-spacing:-.15px}
+.stageMonth:disabled{opacity:1;color:#aca2be}
+.stageMonth:disabled .stageTrack{opacity:.55}
+.stageMonth[aria-pressed=true]{background:linear-gradient(0deg,#ba85ff35,#b485ff0d);box-shadow:inset 0 0 0 1px #c099ff4a;color:#fff}
+.stageMonth[aria-pressed=true] .stageBar{background:linear-gradient(#fff0ff,#cc97ff 48%,#9c60f5);box-shadow:0 -4px 17px #de94ff87}
+.stageMonth[aria-pressed=true] .stageTrack i{background:#f2dfff}
+.stageMonth[aria-pressed=true] .monthName{font-weight:bold}
+.stageNote{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;color:#c4b8d7;font-size:12px}
+.stageNote span{margin:auto}
+.stageNote strong{font-weight:550;color:#ebdafc;font-size:13px}
+.stageNote button{gap:4px;flex:none;font-size:13px;min-height:44px}
+.stageByRole{border-top:1px solid #b99df326;padding-top:15px}
+.stageByRole h2{font-size:18px}
+.stageByRole .between span{font-size:13px;color:#ceb4fa}
+.stageByRole ul{display:grid;list-style:none;padding:0;margin:7px 0 0;gap:0}
+.stageByRole li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.52fr) minmax(28px,auto);align-items:center;gap:12px;padding:7px 0}
+.stageByRole strong{font-size:14px;font-weight:550;line-height:1.3}
+.stageByRole b{font:700 16px/1.3 var(--ui);text-align:right}
+.stageRatio{height:7px;background:#d3afff16;border-radius:6px}
+.stageRatio i{display:block;border-radius:inherit;height:100%;background:var(--tone);box-shadow:0 0 9px color-mix(in srgb,var(--tone) 22%,transparent)}
+.stageEmpty{text-align:center;margin:15px auto 4px}
+.stageEmpty button{margin-top:12px;min-height:44px;padding-inline:20px}
+@media(min-width:570px){
+  .stageByRole li{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(40px,auto);padding:10px 0}
+  .stageByRole strong,.stageTotals p{font-size:15px}
+  .stageNote,.stageNote strong,.stageNote button,.stageByRole .between span{font-size:14px}
+  .stageTotals{padding:21px 0}
+}
+@media(max-width:359px){
+  .historyPage .pageTitle h1{font-size:22px}
+  .roleYears button{width:34px}
+  .roleYears strong{min-width:44px;font-size:16px}
+  .stageTotals h2{gap:5px;font-size:14px}
+  .stageTotals .stageArt{width:29%}
+  .stageTotals p,.stageNote strong,.stageNote button{font-size:12px}
+  .stageByRole li{gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(26px,auto)}
+  .stageBar b{font-size:10px}
+  .monthName{font-size:9.5px}
+}
+@media(max-height:740px) and (max-width:569px){
+  .historyPage .pageTitle{margin:4px 0 10px}
+  .roleReport{margin-top:10px;padding-bottom:10px}
+  .stageTotals{min-height:82px;padding:11px 0}
+  .stagePlot{--plot:90px}
+  .stageByRole{padding-top:12px}
+  .stageByRole li{padding-block:5px}
+}
+@media(hover:hover){
+  .stageMonth:enabled:hover,.roleYears button:enabled:hover{background-color:#b586ff17}
+}

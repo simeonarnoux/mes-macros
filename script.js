@@ -246,13 +246,22 @@ function favorites(){
 function favList(){
   return data.stars.map((r,i)=>norm(r.nom).includes(norm(favQuery))?rowCard(r,i,'star'):'').join('') || '<p>Aucun favori trouvé.</p>';
 }
+let statsTab='meals';
 function history(){
+  const annual=statsTab==='roles';
+  const header=`<section class="narrow historyPage">
+    <div class="pageTitle between"><h1>Statistiques</h1>${annual?roleYearControls():''}</div>
+    <div class="tabs shelf" role="group" aria-label="Statistiques">
+      ${button('statsTab',icon('bowl',18)+' Repas',annual?'':'selected','meals',`aria-pressed="${!annual}" aria-label="Historique des repas"`)}
+      ${button('statsTab',icon('stage',18)+' Rôles',annual?'selected':'','roles',`aria-pressed="${annual}" aria-label="Statistiques des rôles"`)}
+    </div>`;
+  if(annual)return header+roleStats()+'</section>';
   const list=Array.from({length:period},(_,i)=>shift(today(),1-period+i));
   const statsDay=sum(lines()), dates=list.filter(d=>d!==today()&&lines(d).length);
   const max=Math.max(data.goals.calories,...list.map(d=>sum(lines(d)).calories));
   const start=shift(day,-((at(day).getDay()+6)%7));
   const week=Array.from({length:7},(_,i)=>shift(start,i));
-  return `<section class="narrow">${panelHead('Historique')}
+  return `${header}
     <div class="box"><div class="row between"><h2>${esc(dateFormat(day,{day:'numeric',month:'long',year:'numeric'}))}</h2>${button('now','Aujourd’hui','plain')}</div>
     <div class="week">${week.map(d=>button('selectDay',`<small>${dateFormat(d,{weekday:'short'}).slice(0,3)}</small>${at(d).getDate()}<i class="${lines(d).length?'dot':''}"></i>`,'dateBtn '+(day===d?'selected':''),d,d>today()?'disabled':'')).join('')}</div>
     ${stats(statsDay)}
@@ -298,7 +307,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 3.2 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 3.3 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={
@@ -309,7 +318,7 @@ const brandSources={
   veg:['Aiguillettes végétales HappyVore','https://happyvore.com/products/aiguillettes-vegetales'],
   rav:['Ravioli jambon fromage Lustucru','https://www.lustucru-selection.fr/produit/ravioli-jambon-fromage/']
 };
-const navigation=[['today','journal','Journal'],['favorites','star','Favoris'],['roles','stage','Rôles'],['history','chart','Historique'],['settings','gear','Réglages']];
+const navigation=[['today','journal','Journal'],['favorites','star','Favoris'],['roles','stage','Rôles'],['history','chart','Statistiques'],['settings','gear','Réglages']];
 // Les cinq commandes conservent leurs éléments et leur position entre les vues.
 function renderNavigation(){
   const nav=$('#nav');
@@ -326,7 +335,7 @@ function renderNavigation(){
 function render(){
   document.body.classList.toggle('still',!data.motion);
   document.body.dataset.page=page;
-  $('#dayControls').hidden=!['history','today','roles'].includes(page);
+  $('#dayControls').hidden=!(page==='today'||page==='roles'||(page==='history'&&statsTab==='meals'));
   $('#status').hidden=!$('#dayControls').hidden;
   $('#status').innerHTML=icon('shield',16)+(memoryOnly?'Session temporaire':'Sur cet appareil');
   $('#day').value=day;$('#day').max=today();$('.next').disabled=day>=today();
@@ -348,6 +357,7 @@ function goto(p){
 function onNewDay(){
   const now=today();
   if(now===lastDay||sheet.open)return;
+  if(now.slice(0,4)!==lastDay.slice(0,4)&&selectedRoleYear===null)selectedRoleMonth=null;
   if(day===lastDay||day>now)day=now;
   lastDay=now;render();
 }
@@ -818,7 +828,21 @@ function action(go,v){
     case 'serveOne':serveRecipe(i,1);break;
     case 'servePicked':serveRecipe(i,Number($('#howMany').value));break;
     case 'habit':repeatHabit();break;
-    case 'favorites':case 'settings':case 'history': goto(go);break;
+    case 'favorites':case 'settings':goto(go);break;
+    case 'history':
+      if(page==='roles'){
+        statsTab='roles';
+        selectRoleYear(Number(day.slice(0,4)));
+      }else if(page==='today')statsTab='meals';
+      goto('history');break;
+    case 'statsTab':
+      if(statsTab===v)break;
+      statsTab=v;
+      render();
+      $('.historyPage [data-go="statsTab"][aria-pressed="true"]')?.focus({preventScroll:true});
+      break;
+    case 'roleYear':moveRoleYear(i);break;
+    case 'roleMonth':chooseRoleMonth(i);break;
     case 'prev':case 'next':case 'selectDay':case 'now':{
       const d=go==='now'?today():go==='selectDay'?v:shift(day,go==='prev'?-1:1);
       if(validDay(d)&&d<=today()){day=d;render()}break;
