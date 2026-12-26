@@ -11,8 +11,9 @@
   <link rel="icon" href="icon-192.png?v=3.0">
   <link rel="apple-touch-icon" href="icon-192.png?v=3.0">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="style.css?v=3.1.1">
+  <link rel="stylesheet" href="style.css?v=3.5">
   <link rel="stylesheet" href="interface.css?v=3.4">
+  <link rel="stylesheet" href="celebrations.css?v=3.5">
   <script defer src="aliments.js?v=3.1"></script>
   <script defer src="roles.js?v=3.3"></script>
   <script defer src="catalogue.js?v=3.4"></script>
@@ -20,7 +21,8 @@
   <script defer src="import-aliments.js?v=3.4"></script>
   <script defer src="favoris.js?v=3.4"></script>
   <script defer src="fiche.js?v=3.4"></script>
-  <script defer src="script.js?v=3.4"></script>
+  <script defer src="celebrations.js?v=3.5"></script>
+  <script defer src="script.js?v=3.5"></script>
 </head>
 <body>
   <div id="pageScroll">
@@ -43,8 +45,7 @@
   </div>
   <nav aria-label="Navigation principale" id="nav"></nav>
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
-  <div id="toast" role="status" hidden></div>
-  <div id="confetti" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-atomic="true" hidden></div>
   <noscript>Active JavaScript pour ouvrir ton journal.</noscript>
 </body>
 </html>

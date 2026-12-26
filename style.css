@@ -229,9 +229,6 @@ fieldset{border:1px solid var(--thin);border-radius:13px;min-width:0;margin:0 0 
 .managed{padding:5px 0}
 #toast{position:fixed;z-index:99;bottom:calc(94px + var(--safe));width:max-content;max-width:calc(100% - 28px);left:50%;transform:translateX(-50%);border:1px solid #4f3a76;background:#241e37;color:#f7f2ff;border-radius:16px;text-align:center;padding:11px 16px;font-weight:550;font-size:14px;box-shadow:0 8px 20px #0007;pointer-events:none}
 #sheet #toast{position:absolute;bottom:calc(84px + var(--safe))}
-#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-#confetti i{position:absolute;top:-18px;width:7px;height:11px;border-radius:3px;animation:drop 1.65s both linear}
-@keyframes drop{to{transform:translateY(102vh) rotate(540deg);opacity:.2}}
 /* Historique */
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:11px 0 18px}
 .dateBtn{display:flex;flex-direction:column;gap:4px;font-size:15px;font-weight:600;min-height:65px;border-radius:12px}

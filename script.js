@@ -54,13 +54,16 @@ function commit(patch){
   const old=[];
   try{
     if(!memoryOnly) for(const [k,v] of Object.entries(patch)){
-      old.push([KEYS[k],localStorage.getItem(KEYS[k])]);
+      const previous=localStorage.getItem(KEYS[k]);
       localStorage.setItem(KEYS[k],JSON.stringify(v));
+      old.push([KEYS[k],previous]);
     }
     Object.assign(data,patch);
     return true;
   }catch{
-    try{ for(const [id,s] of old.reverse()) s===null?localStorage.removeItem(id):localStorage.setItem(id,s) }catch{}
+    for(const [id,s] of old.reverse()){
+      try{s===null?localStorage.removeItem(id):localStorage.setItem(id,s)}catch{}
+    }
     notice('Impossible d’enregistrer. Vérifie l’espace libre sur ton appareil.');
     return false;
   }
@@ -68,10 +71,10 @@ function commit(patch){
 let undoAction=null;
 function clearNotice(){
   clearTimeout(toastTimer);undoAction=null;
-  const n=$('#toast');n.hidden=true;n.classList.remove('canUndo');n.replaceChildren();
+  const n=$('#toast');n.hidden=true;n.classList.remove('canUndo','goalNote');n.replaceChildren();
 }
 function notice(msg,undo=null){
-  const n=$('#toast'); clearTimeout(toastTimer);
+  const n=$('#toast'); clearNotice();
   if(sheet.open)sheet.append(n);else document.body.append(n);
   undoAction=undo;
   n.classList.toggle('canUndo',!!undo);
@@ -104,7 +107,6 @@ const paths={
   meal:'M5 2v7M2 2v5q0 3 3 3t3-3V2M5 10v12M20 2q-6 2-6 11h6m0-11v20',
   edit:'M13 5 19 11M4 20l5-1L22 6l-5-5L4 14Z',trash:'M3 6h18M9 6V3h6v3m-10 0 1.5 15h11L19 6M10 10v7m4-7v7',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 7v5l3 2',save:'M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6',
-  trophy:'M6 3h12v5a6 6 0 1 1-12 0ZM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v6m-6 1h12',
   shield:'m12 2 8 3v7c0 5-5 9-8 10-3-1-8-5-8-10V5Z M8.5 12l2.5 2.5 5-5',
   info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 4v-5m0-3h.1',
   stage:'M3 9q5 1.6 10-1v6q0 5-5 7-5-2-5-7ZM5.8 12.5h.7m3-.2h.7M6 16q2 2 4-.3M8 6V3q6 2 13 .3v6q0 5-5 7M15 7.5h.6m2.5 0h.6M15 12q1.5-1.6 3 0',
@@ -181,10 +183,10 @@ function dial(total,goal){
 }
 function meters(t){
   return `<div class="meters">${keys.slice(1).map((k,j)=>{
-    const i=j+1, pct=100*t[k]/data.goals[k];
-    return `<div class="gauge" style="--tone:${colors[i]}"><div>${icon(symbols[i],17)} ${labels[i]}</div>
+    const i=j+1, pct=100*t[k]/data.goals[k],reached=t[k]>=data.goals[k];
+    return `<div class="gauge" data-meter="${k}" style="--tone:${colors[i]}"><div>${icon(symbols[i],17)} ${labels[i]}</div>
       <strong>${fmt(t[k])}<small> g</small></strong><div class="track"><i style="width:${Math.min(100,pct)}%"></i></div>
-      <small>sur ${fmt(data.goals[k])} g</small></div>`;
+      <small class="goalLimit">sur ${fmt(data.goals[k])} g${reached?`<span class="meterCheck" role="img" aria-label="Objectif atteint">${icon('check',13)}</span>`:''}</small></div>`;
   }).join('')}</div>`;
 }
 
@@ -231,7 +233,7 @@ function journal(){
   </div>`;
 }
 let statsTab='meals';
-function history(){
+function statsPage(){
   const annual=statsTab==='roles';
   const header=`<section class="narrow historyPage">
     <div class="pageTitle between"><h1>Statistiques</h1>${annual?roleYearControls():''}</div>
@@ -274,6 +276,7 @@ function settings(){
       ${button('startFoodImport',icon('clipboard',18)+' Importer une liste','secondary full','settings')}</div>
     <form class="box" id="goals"><h2>Mes objectifs quotidiens</h2>${inputGrid(data.goals,true)}
     <label class="toggle"><input id="animations" type="checkbox" ${data.motion?'checked':''}> Animer le cadran et les célébrations</label>
+    ${goalSamples()}
     <label class="toggle"><input id="suggestions" type="checkbox" ${data.suggestions?'checked':''}> Proposer mes repas et portions habituels selon l’heure</label>
     <button class="primary">Enregistrer</button></form>
     <section class="box"><h2>Mes données</h2>
@@ -291,7 +294,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 3.4 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 3.5 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={
@@ -317,6 +320,7 @@ function renderNavigation(){
   }
 }
 function render(){
+  if($('#toast').classList.contains('goalNote'))clearNotice();
   document.body.classList.toggle('still',!data.motion);
   document.body.dataset.page=page;
   $('#dayControls').hidden=!(page==='today'||page==='roles'||(page==='history'&&statsTab==='meals'));
@@ -326,7 +330,7 @@ function render(){
   $('.prev').innerHTML=icon('left',17);$('.next').innerHTML=icon('right',17);
   $('#dayText').innerHTML=icon('calendar',16)+esc(dateFormat(day,{day:'numeric',month:'short'}));
   renderNavigation();
-  root.innerHTML=({today:journal,favorites,history,roles:rolePage,settings})[page]();
+  root.innerHTML=({today:journal,favorites,history:statsPage,roles:rolePage,settings})[page]();
   if($('#chart')){
     $('#chart').scrollLeft=$('#chart').scrollWidth;
     $('#chart').parentElement.classList.add('chartReveal');
@@ -375,6 +379,7 @@ function closeSheet(){
   onNewDay();
 }
 function dismiss(){
+  if(modal==='won'&&winFromCatalog){manage();return}
   if(['session','won'].includes(modal)){closeSheet();return}
   if(modal==='editFood'&&foodOrigin==='choose'&&draft&&(draft.items.length||draft.index>=0||draft.recipe)){choose();return}
   if(modal==='confirm'){if(confirmAction?.back)confirmAction.back();else closeSheet();return}
@@ -400,15 +405,18 @@ function returnTo(m){
   else recap();
 }
 function show(m,title,body,actions='',back='',subtitle=''){
+  openSheet(m,`<div class="sheetHead">${back?mini(back,'back','Retour'):''}<div class="grow">
+    ${subtitle?`<span class="eyebrow">${esc(subtitle)}</span>`:''}<h2 tabindex="-1" id="sheetTitle">${esc(title)}</h2></div>
+    ${mini('close','close','Fermer')}</div>
+    <div class="sheetBody">${body}</div>${actions?`<div class="sheetFoot">${actions}</div>`:''}`);
+}
+function openSheet(m,markup){
   if(!sheet.open)lastFocus=document.activeElement;
   modal=m;
   if(sheet.contains($('#toast')))document.body.append($('#toast'));
   clearNotice();
   sheet.dataset.view=m;
-  sheet.innerHTML=`<div class="sheetHead">${back?mini(back,'back','Retour'):''}<div class="grow">
-    ${subtitle?`<span class="eyebrow">${esc(subtitle)}</span>`:''}<h2 tabindex="-1" id="sheetTitle">${esc(title)}</h2></div>
-    ${mini('close','close','Fermer')}</div>
-    <div class="sheetBody">${body}</div>${actions?`<div class="sheetFoot">${actions}</div>`:''}`;
+  sheet.innerHTML=markup;
   document.body.classList.add('locked');
   if(!sheet.open)sheet.showModal();
   $('#sheetTitle').focus({preventScroll:true});
@@ -614,14 +622,17 @@ function saveRows(rows,onlyFavorite=false){
     const {nom,items,parts}=rows[0];
     patch.recipes=[{nom,items:clone(items),parts},...data.recipes];
   }
+  // Seul un enregistrement dans le journal d'aujourd'hui peut franchir un seuil.
+  const event=patch.days&&d===today()?goalEvent(d,lines(d),patch.days[d],data.goals,data.wins):null;
+  if(event?.stamp)patch.wins=event.stamp;
   if(!commit(patch))return;
   const wasStar=draft.star||onlyFavorite;
-  if(draft.fromManager){manage();notice('Repas modifié');return}
+  if(draft.fromManager){manage();if(!celebrate(event))notice('Repas modifié');return}
   closeSheet();day=d;
   if(wasStar){if(page==='favorites')favQuery='';render();notice(Object.keys(patch).length?'Favori enregistré':'Déjà dans tes favoris');return}
   if(page==='favorites')goto('today');else render();
   mealFeedback();
-  if(!celebrate())notice((draft.index>=0?'Repas modifié':rows.length>1?'Aliments ajoutés':'Repas enregistré')+(day!==today()?' · '+dateFormat(day):''));
+  if(!celebrate(event))notice((draft.index>=0?'Repas modifié':rows.length>1?'Aliments ajoutés':'Repas enregistré')+(day!==today()?' · '+dateFormat(day):''));
 }
 function savePortion(){
   if(!draft.items.length)return;
@@ -690,17 +701,6 @@ function detail(index,star=false){
     ${button('remove',icon('trash',18)+(star?' Retirer des favoris':r.items?.length>1?' Supprimer le repas entier':' Supprimer du journal'),'plain bad full')}`,
     star?button('fav-add','Ajouter '+(day===today()?'aujourd’hui':'le '+dateFormat(day)),'primary',index):button('copyMeal',icon('plus',18)+' Reprendre aujourd’hui','primary'),
     '',star?'Favori':[dateTitle(day),r.heure].filter(Boolean).join(' · '));
-}
-function celebrate(){
-  if(day!==today()||!data.motion||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
-  const t=sum(lines());
-  if(!keys.every(k=>t[k]>=data.goals[k])||(data.wins.date===day&&data.wins.all))return false;
-  commit({wins:{date:day,macros:keys,all:true}});
-  show('won','Objectifs atteints',`<div class="empty">${icon('trophy',56)}<p>Tes quatre repères sont atteints pour aujourd’hui.</p></div>`,button('close','Continuer','primary'));
-  const layer=$('#confetti');sheet.append(layer);
-  layer.innerHTML=Array.from({length:42},(_,i)=>`<i style="left:${Math.random()*100}%;background:${colors[i%4]};animation-delay:${Math.random()*.55}s"></i>`).join('');
-  setTimeout(()=>{layer.replaceChildren();document.body.append(layer)},2300);
-  return true;
 }
 function exportData(){
   const raw={};
@@ -928,6 +928,7 @@ function action(go,v){
     case 'resetUnits':confirmDialog('Réinitialiser les mesures ?','Les mesures futures reprendront leurs tailles d’origine. Ton historique sera conservé.','Réinitialiser',()=>{
       if(commit({units:{}})){closeSheet();render()}
     });break;
+    case 'demoGoal':previewGoal(v);break;
     case 'close':dismiss();break;
   }
 }
@@ -989,6 +990,8 @@ window.addEventListener('storage',e=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)onNewDay()});
 setInterval(onNewDay,60000);
 loadData();render();
+window.addEventListener('hashchange',openGoalPreview);
+openGoalPreview();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).catch(()=>warning('Cache hors ligne indisponible. Connecte-toi puis recharge la page.'));

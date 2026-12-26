@@ -1,0 +1,192 @@
+/* Le journal garde la trace des repères atteints, même sans animation. */
+.gauge{position:relative;isolation:isolate}
+.goalLimit{display:flex;align-items:center;gap:4px;line-height:1.2}
+.meterCheck{display:inline-grid;place-items:center;width:13px;height:13px;color:var(--tone);flex-shrink:0}
+.meterCheck svg{width:100%;height:100%;stroke-width:3}
+.meterWon::before{content:'';position:absolute;inset:-8px 2px;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 65%,var(--tone),transparent 74%);opacity:0;
+  animation:meterBloom 1.55s var(--wait) ease-out both}
+.meterWon .track{position:relative}
+.meterWon .track::after{content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 5%,white 50%,transparent 95%);
+  animation:meterSweep .8s var(--wait) ease-in-out both;opacity:0}
+.meterWon .meterCheck{animation:goalPop .52s calc(var(--wait) + .55s) cubic-bezier(.15,.83,.36,1.35) both}
+.meterWon strong{animation:meterLight 1.35s var(--wait) ease-out both}
+@keyframes meterBloom{0%,100%{opacity:0;transform:scale(.85)}35%{opacity:.26;transform:scale(1.05)}}
+@keyframes meterSweep{0%{opacity:0;transform:translateX(-100%)}40%,70%{opacity:1}100%{opacity:0;transform:translateX(100%)}}
+@keyframes meterLight{40%{color:var(--tone);text-shadow:0 0 12px color-mix(in srgb,var(--tone) 45%,transparent)}}
+@keyframes goalPop{0%{opacity:0;transform:scale(.18)}to{opacity:1;transform:scale(1)}}
+
+/* L'annonce reste hors du flux, hors de la navigation et ne capte aucun geste. */
+#toast.goalNote,#sheet #toast.goalNote{
+  top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto;left:50%;width:min(420px,calc(100% - 24px));
+  max-width:none;background:none;border:0;box-shadow:none;padding:0;pointer-events:none
+}
+#sheet #toast.goalNote{top:10px}
+@media(min-width:570px){
+  #toast.goalNote{top:auto;bottom:calc(94px + var(--safe));width:360px}
+}
+@media(min-width:900px){
+  #toast.goalNote{bottom:42px}
+}
+.goalRibbon{
+  position:relative;display:flex;gap:13px;align-items:center;isolation:isolate;overflow:hidden;
+  border-radius:21px;padding:10px 16px 10px 11px;text-align:left;border:1px solid #584476;
+  border-color:color-mix(in srgb,var(--tone) 50%,#241c34);background:#20192f;
+  background:radial-gradient(ellipse 42% 175% at 0% 50%,color-mix(in srgb,var(--tone) 19%,transparent),transparent),linear-gradient(115deg,#231c35 20%,#161221);
+  box-shadow:inset 0 1px 0 #fefaff1c,0 6px 25px #07040fba;
+  animation:ribbonLife 2.82s ease both
+}
+.goalRibbon:before{content:"";position:absolute;top:0;left:5%;right:5%;height:1px;
+  background:linear-gradient(90deg,transparent 3%,var(--tone),#fff,var(--tone),transparent 97%);
+  animation:ribbonSpark 1s .1s ease-out both}
+@keyframes ribbonLife{
+  0%{transform:translateY(-14px) scale(.93);opacity:0}
+  11%{transform:translateY(2px) scale(1.01);opacity:1}
+  17%,87%{transform:none;opacity:1}
+  100%{transform:translateY(-9px) scale(.97);opacity:0}
+}
+@keyframes ribbonSpark{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+.goalIcons{flex:none;display:flex;align-items:center}
+.goalOrbit{position:relative;display:grid;place-items:center;border-radius:50%;width:46px;aspect-ratio:1;
+  background:#191428;color:var(--tone);animation:goalPop .46s var(--wait) cubic-bezier(.2,.8,.34,1.2) both}
+.goalOrbit svg:first-child{position:absolute;inset:0;width:100%;height:100%}
+.goalOrbit svg+svg{width:49%;height:49%;filter:drop-shadow(0 0 5px currentColor)}
+.goalOrbit .orbitTicks{opacity:.66;transform-origin:24px 24px;animation:tickTurn 1.5s var(--wait) ease-out both}
+.orbitCharge{animation:goalCharge .74s var(--wait) ease-out both}
+@keyframes goalCharge{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes tickTurn{from{transform:rotate(-100deg)}}
+.goalRibbon strong{font:700 18px/1.2 var(--ui);display:block;letter-spacing:-.3px}
+.goalRibbon .grow>span{display:block;color:#dbd3e8;font-size:13px;font-weight:450;margin-top:3px}
+.sealCheck{color:var(--tone);background:#ffffff08;border-radius:50%;border:1px solid currentColor;width:29px;height:29px;
+  display:grid;place-items:center;flex:none;animation:goalPop .4s .54s cubic-bezier(.22,.86,.27,1.45) both}
+.sealCheck svg{stroke-width:2.7;width:18px;height:18px}
+.sealCheck path{stroke-dasharray:25;animation:sealDraw .32s .65s ease-out both}
+@keyframes sealDraw{from{stroke-dashoffset:25}to{stroke-dashoffset:0}}
+.multi.goalRibbon{gap:9px;padding-inline:10px}
+.multi .goalOrbit{width:34px}
+.multi .goalOrbit+.goalOrbit{margin-left:-7px}
+.multi .grow>span{font-size:12px}
+.multi strong{font-size:16px}
+@media(max-width:385px){
+  .multi .sealCheck{display:none}
+  .multi .goalOrbit{width:30px}
+  .multi .grow>span{font-size:11.5px}
+  .goalRibbon{gap:10px;padding:9px 12px}
+  .goalRibbon strong{font-size:16px}
+}
+
+/* La coupe se dessine dans le cadran avec les quatre couleurs du journal. */
+#sheet[data-view=won]{
+  --room:calc(100dvh - env(safe-area-inset-top,0px) - var(--safe) - 24px);
+  inset:env(safe-area-inset-top,0px) 0 var(--safe);margin:auto;
+  width:min(428px,calc(100vw - 28px));max-height:var(--room);border-radius:29px;
+  border:1px solid #ae82f061;isolation:isolate;text-align:center;
+  background:radial-gradient(ellipse at 50% 32%,#45237b 0%,#28194a 30%,transparent 64%),
+    linear-gradient(147deg,#241a36 0%,#110e1f 65%,#1e1631);
+  box-shadow:inset 0 1px 0 #efddff26,0 18px 85px #04010ccc,0 0 80px #8f45ff26;
+}
+#sheet[open][data-view=won]{animation:winOpen .42s cubic-bezier(.14,.83,.28,1) both}
+#sheet[data-view=won]::backdrop{background:#080511cf;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#sheet[data-view=won]::before,#sheet[data-view=won]::after{content:'';position:absolute;pointer-events:none;z-index:-1}
+#sheet[data-view=won]::before{inset:0 0 20%;opacity:.48;background-size:22px 22px;
+  background-image:linear-gradient(#cd97ff12 1px,transparent 1px),linear-gradient(90deg,#cd97ff12 1px,transparent 1px);
+  -webkit-mask-image:radial-gradient(ellipse,black 30%,transparent 72%);mask-image:radial-gradient(ellipse,black 30%,transparent 72%)}
+#sheet[data-view=won]::after{height:1px;left:9%;right:9%;top:0;
+  background:linear-gradient(90deg,transparent,#ddbbff,white,#ddbbff,transparent)}
+#sheet[data-view=won] .sheetBody{padding:0 0 clamp(14px,2.7dvh,23px)}
+.winClose{position:absolute;z-index:3;top:7px;right:7px;min-height:44px;min-width:44px;color:#d9c9ee}
+.winClose::before{content:'';position:absolute;inset:6px;border-radius:50%;border:1px solid #d5b9ff22;background:#bc9aff0a}
+.winClose:hover::before{background:#bc9aff1a}
+.winDate{display:flex;align-items:center;justify-content:center;gap:10px;padding:3px 46px 0;min-height:57px;
+  color:#dbc2f9;text-transform:uppercase;letter-spacing:1.55px;font:500 11px/1.35 var(--number)}
+.winDate:before,.winDate:after{content:'';height:1px;width:23px;background:linear-gradient(90deg,transparent,#bd94ffab)}
+.winDate:after{transform:scaleX(-1)}
+.winArt{display:block;width:100%;height:clamp(195px,calc(var(--room) - 296px),340px);aspect-ratio:6/5;margin:0 auto;
+  max-height:80vw;overflow:visible;pointer-events:none}
+.winReader{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.winResult{padding:0 clamp(12px,4.7vw,23px)}
+.winResult h2{color:#fbf8ff;letter-spacing:-1px;font-size:clamp(24px,7vw,32px);line-height:1.14;margin:12px 0 21px;
+  text-shadow:0 0 22px #b175ff61;outline:none}
+.winStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;align-items:start;
+  padding:15px 0;border-radius:18px;background:linear-gradient(114deg,#ffffff0a,#ad84ff09);border:1px solid #dfbeff24}
+.winStats>div{min-width:0;animation:winRead .49s var(--wait) ease-out both}
+.winStats>div+div{border-left:1px solid #e6d3ff21}
+.winStats span{display:flex;flex-direction:column;align-items:center;gap:5px;font-weight:500;
+  color:var(--tone);font-size:clamp(11px,3vw,12px);line-height:1.25}
+.winStats strong{display:block;margin-top:4px;font:700 clamp(15px,4vw,18px)/1.18 var(--ui);letter-spacing:-.45px}
+.winStats small{font:500 11px/1.18 -apple-system,system-ui,sans-serif;letter-spacing:0;color:#d3c9e6}
+.winResult .primary{position:relative;overflow:hidden;margin-top:20px;gap:6px;border-radius:16px;
+  background:linear-gradient(113deg,#ebd6ff,#cfabff 48%,#b087ff);color:#220f3a;box-shadow:0 3px 23px #9a55ff29,inset 0 1px 0 #ffffff7d}
+.winResult .primary:after{content:'';position:absolute;inset:0;width:35%;opacity:0;
+  background:linear-gradient(100deg,transparent,#ffffff87,transparent);animation:buttonLight .82s 1.27s ease-in-out both}
+.winScore{font:700 19px var(--ui);letter-spacing:1px}
+/* Les coordonnées du dessin vont de -180 à 180 et de -150 à 150. */
+.winArt .winRotor,.winArt .trophyHalo,.winArt .winCup{transform-box:view-box;transform-origin:0 0}
+.winRotor{animation:winAlign 1.29s cubic-bezier(.1,.75,.22,1) both}
+.winRotor.reverse{animation-name:winCounter;animation-duration:1.55s}
+.ringTrace{animation:goalCharge .62s var(--wait) cubic-bezier(.24,.66,.42,1) both}
+.ringPoint{animation:winRead .3s calc(.48s + var(--wait)) ease-out both;transform-box:fill-box;transform-origin:center}
+.winScore{animation:winRead .45s .78s ease-out both}
+.winCup{animation:cupRise .98s cubic-bezier(.14,.68,.26,1) both}
+.trophyHalo{animation:haloWin 1.75s ease-out both}
+.bowlFlash{opacity:0;animation:bowlLight .78s .67s ease-in-out both}
+.winRays path{opacity:0;stroke-width:1.4;stroke-dasharray:12 86;animation:winRay .9s var(--wait) ease-out both}
+.winGlimmer{opacity:.75;transform-box:fill-box;transform-origin:center;animation:glint .86s var(--wait) ease-out both}
+@keyframes winOpen{from{opacity:0;transform:translateY(18px) scale(.91)}to{opacity:1;transform:none}}
+@keyframes winAlign{from{opacity:.1;transform:rotate(-54deg)}to{opacity:1;transform:none}}
+@keyframes winCounter{from{opacity:.1;transform:rotate(78deg)}to{opacity:.74;transform:none}}
+@keyframes winRead{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes cupRise{
+  0%,8%{opacity:0;transform:translateY(24px) scale(.57)}
+  60%{opacity:1;transform:translateY(-5px) scale(1.06)}
+  82%{transform:translateY(1px) scale(.99)}
+  100%{opacity:1;transform:none}
+}
+@keyframes haloWin{
+  0%{opacity:.2;transform:scale(.42)}
+  52%{opacity:1;transform:scale(1.18)}
+  100%{opacity:.87;transform:none}
+}
+@keyframes bowlLight{from{opacity:0;transform:translateX(-72px)}45%{opacity:.74}to{opacity:0;transform:translateX(140px)}}
+@keyframes glint{0%{opacity:0;transform:scale(0) rotate(-35deg)}45%{opacity:1;transform:scale(1.34)}100%{opacity:.75;transform:none}}
+@keyframes winRay{0%{opacity:0;stroke-dashoffset:12}30%{opacity:.85}100%{opacity:0;stroke-dashoffset:-66}}
+@keyframes buttonLight{0%{opacity:0;transform:translateX(-100%) skewX(-20deg)}35%{opacity:1}100%{opacity:0;transform:translateX(325%) skewX(-20deg)}}
+
+/* Aperçus dans les réglages, sans écriture dans le journal. */
+.goalSamples{margin:0 0 4px;min-width:0}
+.goalSamples summary{display:flex;align-items:center;gap:8px;list-style:none;padding:4px 0;min-height:44px;
+  color:#d5b8ff;font-size:14px;cursor:pointer;font-weight:600}
+.goalSamples summary::-webkit-details-marker{display:none}
+.goalSamples summary svg:last-child{margin-left:auto}
+.goalSamples[open] summary svg:last-child{transform:rotate(180deg)}
+.goalSamples>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.goalSamples button{min-height:48px;color:var(--tone);background:#100d1b99;border:1px solid #b88aff30;border-radius:13px;
+  padding:9px 3px;font-size:13px;flex-direction:column;gap:5px;font-weight:550}
+.goalSamples button:last-child{grid-column:1/-1;color:#dfc4ff;background:#bb84ff12;flex-direction:row;gap:8px}
+.goalSamples p{font-size:12px;margin:6px 0 10px}
+@media(max-width:355px){
+  .winDate{font-size:10px;letter-spacing:1px;gap:4px}
+  .winStats{padding:11px 0}
+  .winStats span{font-size:10px}
+  .winStats small{font-size:10px}
+  .goalSamples button{font-size:12px}
+  .goalLimit{gap:2px;letter-spacing:-.3px}
+}
+@media(max-height:680px){
+  .winDate{min-height:49px}
+  .winResult h2{margin:6px 0 13px}
+  .winResult .primary{margin-top:13px}
+  .winStats{padding:11px 0}
+}
+@media(max-height:520px) and (min-width:570px){
+  #sheet[data-view=won]{width:min(724px,calc(100vw - 76px))}
+  .winDate{min-height:43px}
+  .winLayout{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;padding:0 8px}
+  .winArt{height:min(40vw,235px,calc(var(--room) - 61px))}
+  .winResult{padding:0 9px}
+  .winResult h2{margin:0 0 10px;font-size:24px}
+  .winStats span{font-size:11px}
+  .winStats strong{font-size:15px}
+  .winResult .primary{margin-top:12px;min-height:44px}
+}
