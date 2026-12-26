@@ -5,14 +5,29 @@ function allFoods(inBin=false){
   return [...data.custom,...ALIMENTS.map(f=>data.edits[f.id]||f)].filter(f=>removed.has(f.id)===inBin);
 }
 function originalFood(id){return ALIMENTS.find(f=>f.id===id)}
+function inMyFoods(f){return f.id.startsWith('u-')||data.savedFoods.includes(f.id)}
+function unlistFood(id){
+  if(!data.savedFoods.includes(id))return;
+  const savedFoods=data.savedFoods;
+  if(commit({savedFoods:savedFoods.filter(x=>x!==id)})){
+    managerList();
+    notice('Retiré de Ma liste',()=>{
+      if(commit({savedFoods})){
+        if(modal==='manage')managerList();else if(page!=='settings')render();
+        notice('Aliment rétabli dans Ma liste');
+      }
+    });
+  }
+}
 let foodPage='all',foodQuery='',foodScroll=0,editFoodId='';
 function manage(reset=false){
   if(reset){foodQuery='';foodPage='all';foodScroll=0}
   draft=null;
-  const pages=[['all','Catalogue'],['mine','Personnels'],['modified','Modifiés'],['journal','Journal'],['stars','Favoris'],['bin','Corbeille']];
+  const pages=[['all','Catalogue'],['mine','Ma liste'],['modified','Modifiés'],['journal','Journal'],['stars','Favoris'],['bin','Corbeille']];
   show('manage','Mes aliments',`<div class="searchArea"><label class="search">${icon('search')}<input type="search" id="manageSearch" aria-label="Rechercher dans mes aliments" placeholder="Rechercher…" value="${esc(foodQuery)}"></label>
     <div class="filters">${pages.map(([id,label])=>button('foodPage',label,id===foodPage?'chosen':'',id)).join('')}</div></div>
-    <div id="manageList"></div>`,button('createFood',icon('plus',17)+' Créer un aliment','primary'),'','Réglages');
+    <div id="manageList"></div>`,button('startFoodImport',icon('clipboard',17)+' Importer','secondary','manage')+
+      button('createFood',icon('plus',17)+' Créer un aliment','primary'),'','Réglages');
   managerList();
   const chosen=$('.filters .chosen');
   $('.filters').scrollLeft=Math.max(0,chosen.offsetLeft-120);
@@ -35,7 +50,7 @@ function managerList(){
   }else{
     const bin=foodPage==='bin';
     const list=allFoods(bin).filter(f=>(!q||matchesFood(f,q)||norm(f.name).includes(q))&&
-      (bin||foodPage==='all'||(foodPage==='mine'?f.id.startsWith('u-'):data.edits[f.id]||data.units[f.id])));
+      (bin||foodPage==='all'||(foodPage==='mine'?inMyFoods(f):data.edits[f.id]||data.units[f.id])));
     list.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
     caption=`${list.length} aliment${list.length>1?'s':''}`;
     rows=list.map(f=>{
@@ -45,8 +60,10 @@ function managerList(){
       if(bin)return `<div class="managed"><div class="row food">${info}</div>
         ${button('restoreFood','Restaurer','plain',f.id,'aria-label="Restaurer '+esc(f.name)+'"')}
         ${f.id.startsWith('u-')?mini('purgeFood','trash','Supprimer définitivement '+f.name,f.id,'remove'):''}</div>`;
-      return `<div class="managed">${button('editFood',info+icon('edit',18),'row food',f.id)}
-        ${mini('trashFood','trash','Supprimer '+f.name+' du catalogue',f.id,'remove')}</div>`;
+      const remove=foodPage==='mine'&&data.savedFoods.includes(f.id)
+        ?mini('unlistFood','minus','Retirer '+f.name+' de Ma liste',f.id,'remove')
+        :mini('trashFood','trash','Supprimer '+f.name+' du catalogue',f.id,'remove');
+      return `<div class="managed">${button('editFood',info+icon('edit',18),'row food',f.id)}${remove}</div>`;
     });
   }
   const empty=foodPage==='bin'&&!q?'La corbeille est vide.':'Aucun élément ici.';

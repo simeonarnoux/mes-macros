@@ -6,9 +6,9 @@ const $ = (s, root=document) => root.querySelector(s);
 const KEYS = {days:'mesMacros-historique', goals:'mesMacros-objectifs', stars:'mesMacros-favoris',
     motion:'mesMacros-animations', units:'mesMacros-portions', custom:'mesMacros-aliments', wins:'mesMacros-celebrations',
     roles:'mesMacros-roles', recipes:'mesMacros-recettes', suggestions:'mesMacros-suggestions', edits:'mesMacros-modifications',
-    removed:'mesMacros-corbeille'};
+    removed:'mesMacros-corbeille',savedFoods:'mesMacros-ma-liste'};
 const DEFAULT = {days:{},goals:{calories:2600,proteines:105,glucides:365,lipides:80},
-    stars:[],motion:true,units:{},custom:[],wins:{},roles:{names:firstCast,days:{}},recipes:[],suggestions:true,edits:{},removed:[]};
+    stars:[],motion:true,units:{},custom:[],wins:{},roles:{names:firstCast,days:{}},recipes:[],suggestions:true,edits:{},removed:[],savedFoods:[]};
 const keys = Object.keys(DEFAULT.goals);
 const labels = ['Calories','Protéines','Glucides','Lipides'];
 const colors = ['#c8a9ff','#f598d4','#46ebbf','#ffb46f'];
@@ -80,6 +80,8 @@ function notice(msg,undo=null){
   n.hidden=false;toastTimer=setTimeout(clearNotice,undo?8000:2900);
 }
 const paths={
+  clipboard:'M9 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3M9 3h6v4H9zM8 12h8M8 16h6',
+  copy:'M9 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2ZM16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 1 2',
   journal:'M3 9.5 12 2l9 7.5v10a1.5 1.5 0 0 1-1.5 1.5H15v-7H9v7H4.5A1.5 1.5 0 0 1 3 19.5Z',
   star:'m12 2 3.08 6.27 6.92 1-5 4.9 1.17 6.88L12 17.8l-6.17 3.25L7 14.17l-5-4.9 6.92-1Z',
   chart:'M3 20V4m0 16h18M8 16v-6m5 6V5m5 11v-4',
@@ -275,7 +277,8 @@ function settings(){
     ${roleSettings()}
     <div class="box roleSettings"><div class="row">${badge('bowl',2)}
       <div class="grow"><h2>Mes aliments</h2></div>${button('manage','Gérer','plain','','aria-label="Gérer mes aliments"')}</div>
-      <p>Modifier, supprimer ou restaurer un aliment du catalogue</p></div>
+      <p>Modifier, supprimer ou restaurer un aliment du catalogue</p>
+      ${button('startFoodImport',icon('clipboard',18)+' Importer une liste','secondary full','settings')}</div>
     <form class="box" id="goals"><h2>Mes objectifs quotidiens</h2>${inputGrid(data.goals,true)}
     <label class="toggle"><input id="animations" type="checkbox" ${data.motion?'checked':''}> Animer le cadran et les célébrations</label>
     <label class="toggle"><input id="suggestions" type="checkbox" ${data.suggestions?'checked':''}> Proposer mes repas et portions habituels selon l’heure</label>
@@ -295,7 +298,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 3.1.1 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 3.2 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={
@@ -355,7 +358,7 @@ let draft, editor, importRows=[], modal='', savedScroll=0, confirmAction, viewIn
 const unitName=u=>u==='cuillère'?'c. à soupe':u;
 function measureText(item){
   let name=unitName(item.label);
-  const variants={'portion pesée':'portions pesées','grande tranche':'grandes tranches','tranche fine':'tranches fines','tranche épaisse':'tranches épaisses','petite portion':'petites portions','grand pot':'grands pots','grand pavé':'grands pavés','grand steak':'grands steaks','petite boîte':'petites boîtes','petit pot':'petits pots','petit œuf':'petits œufs','gros œuf':'gros œufs','petite brioche':'petites brioches','petite part':'petites parts','petit verre':'petits verres','grand carré':'grands carrés','petit paquet':'petits paquets','noix':'noix','cerneau':'cerneaux','morceau':'morceaux','pavé':'pavés','c. à soupe':'c. à soupe','c. à café':'c. à café','gros':'gros'};
+  const variants={'merguez':'merguez','quart de pot':'quarts de pot','pot entier':'pots entiers','demi-pot':'demi-pots','portion pesée':'portions pesées','grande tranche':'grandes tranches','tranche fine':'tranches fines','tranche épaisse':'tranches épaisses','petite portion':'petites portions','grand pot':'grands pots','grand pavé':'grands pavés','grand steak':'grands steaks','petite boîte':'petites boîtes','petit pot':'petits pots','petit œuf':'petits œufs','gros œuf':'gros œufs','petite brioche':'petites brioches','petite part':'petites parts','petit verre':'petits verres','grand carré':'grands carrés','petit paquet':'petits paquets','noix':'noix','cerneau':'cerneaux','morceau':'morceaux','pavé':'pavés','c. à soupe':'c. à soupe','c. à café':'c. à café','gros':'gros'};
   if(item.qty>=2)name=(Object.hasOwn(variants,name)?variants[name]:null)||(/^[23] œufs|^lot de/.test(name)?name:name+'s');
   const label=/^[23] œufs|^lot de/.test(name)?fmt(item.qty,2)+' × '+name:fmt(item.qty,2)+' '+name;
   return label+' · '+fmt(item.qty*item.weight,2)+' '+item.unit;
@@ -373,13 +376,19 @@ function closeSheet(){
   if(sheet.contains($('#toast')))document.body.append($('#toast'));
   if(sheet.open)sheet.close();
   document.body.classList.remove('locked');
-  sheet.replaceChildren();modal='';editor=null;
+  sheet.replaceChildren();modal='';editor=null;foodBatch=null;
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
   onNewDay();
 }
 function dismiss(){
   if(['session','won'].includes(modal)){closeSheet();return}
   if(modal==='confirm'){if(confirmAction?.back)confirmAction.back();else closeSheet();return}
+  if(['foodPaste','foodReview'].includes(modal)&&foodBatch?.raw.trim()){
+    const previous=modal;
+    confirmDialog('Quitter l’import ?','La liste en cours ne sera pas enregistrée.','Quitter',closeSheet,
+      ()=>previous==='foodReview'?foodReview():foodPasteView());
+    return;
+  }
   if(draft && ['choose','portion','recap','custom','manual','paste','importRows'].includes(modal) &&
      (draft.items.length||draft.raw||draft.manual?.nom||draft.changed)){
     const old=modal;
@@ -440,7 +449,7 @@ function portionEntry(food){
 }
 function choose(){
   const foods=allFoods();
-  const categories=['Suggestions',...(foods.some(f=>f.id.startsWith('u-'))?['Mes aliments']:[]),'Tous',...new Set(foods.filter(f=>!f.id.startsWith('u-')).map(f=>f.category))];
+  const categories=['Suggestions',...(foods.some(inMyFoods)?['Ma liste']:[]),'Tous',...new Set(foods.filter(f=>!f.id.startsWith('u-')).map(f=>f.category))];
   const picking=draft.items.length||draft.index>=0||draft.recipe;
   show('choose',draft.recipe?'Ingrédients':picking?'Ajouter un aliment':'Ajouter un repas',
     `${picking?'':tabButtons('choose')}<div class="searchArea"><label class="search">${icon('search')}<input id="foodSearch" type="search" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Rechercher un aliment" placeholder="Riz, œufs, pain de mie…" value="${esc(draft.query)}"></label>
@@ -471,7 +480,7 @@ function refreshFoods(reset=true){
     if(!out.length)out=all.slice(0,12);
     title=frequent.length?'Habitudes et suggestions':rec.length?'Récents et suggestions':'Aliments courants';
   } else{
-    out=cat==='Tous'?[...all].sort((a,b)=>a.name.localeCompare(b.name,'fr')):all.filter(f=>f.category===cat);
+    out=cat==='Tous'||cat==='Ma liste'?all.filter(f=>cat==='Tous'||inMyFoods(f)).sort((a,b)=>a.name.localeCompare(b.name,'fr')):all.filter(f=>f.category===cat);
     title=cat;
   }
   $('#cats').hidden=!!q;
@@ -543,7 +552,7 @@ function recap(){
 }
 function customView(){
   show('custom','Créer un aliment',`
-    <p>Recopie l’étiquette une seule fois. La prochaine fois, tu pourras choisir cet aliment dans « Mes aliments ».</p>
+    <p>Recopie l’étiquette une seule fois. La prochaine fois, tu pourras choisir cet aliment dans « Ma liste ».</p>
     <form class="fieldForm" id="customForm">
     <label>Aliment<input name="name" required maxlength="80" placeholder="Ex. Mon granola"></label>
     <div class="inputGrid"><label>Mesure<input name="measure" required maxlength="24" placeholder="Ex. bol"></label><label>Poids ou volume<input name="weight" inputmode="decimal" required placeholder="Ex. 45"></label></div>
@@ -564,9 +573,17 @@ function pasteView(){
   show('paste','Ajouter un repas',`${tabButtons('paste')}
     <label for="paste" class="pasteLabel">Importer depuis ChatGPT</label>
     <textarea id="paste" rows="5" spellcheck="false" placeholder="Nom; kcal; protéines; glucides; lipides">${esc(draft.raw||'')}</textarea>
-    <p>Une ligne par aliment. Utilise des points-virgules entre les valeurs.</p>
+    <p>Pour le journal, colle les valeurs des portions mangées. Une ligne par aliment.</p>
     <pre>Œuf dur;67;6,8;0,3;4,3</pre>
-    <div id="parseError" role="alert"></div>`,button('parse','Remplir automatiquement','primary'),'',dayLabel());
+    <div id="parseError" role="alert"></div>
+    ${button('startFoodImport',icon('clipboard',17)+' Importer dans Mes aliments','secondary full','journal')}`,button('parse','Remplir automatiquement','primary'),'',dayLabel());
+  updatePasteAction();
+}
+function updatePasteAction(){
+  const list=isFoodList($('#paste').value);
+  $('[data-go=parse]').textContent=list?'Vérifier la liste d’aliments':'Remplir automatiquement';
+  $('[data-go=startFoodImport]',sheet).hidden=list;
+  $('#parseError').textContent='';
 }
 function parseImport(txt){
   const a=txt.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('\`\`\`'));
@@ -726,6 +743,7 @@ function validBackup(o){
     keys.every(k=>range(d.goals[k],1000000))&&records(d.stars)&&typeof d.motion==='boolean'&&
     Object.entries(d.units).every(([key,v])=>id(key)&&measure(v))&&Array.isArray(d.custom)&&d.custom.every(f=>food(f)&&f.id.startsWith('u-')&&f.category==='Mes aliments')&&
     (!Object.hasOwn(d,'removed')||(Array.isArray(d.removed)&&d.removed.every(k=>id(k)&&(originalFood(k)||d.custom.some(f=>f.id===k)))&&new Set(d.removed).size===d.removed.length))&&
+    (!Object.hasOwn(d,'savedFoods')||(Array.isArray(d.savedFoods)&&d.savedFoods.every(k=>id(k)&&originalFood(k))&&new Set(d.savedFoods).size===d.savedFoods.length))&&
     (!Object.hasOwn(d,'roles')||validRoles(d.roles))&&(!Object.hasOwn(d,'suggestions')||typeof d.suggestions==='boolean')&&
     (!Object.hasOwn(d,'recipes')||(Array.isArray(d.recipes)&&d.recipes.every(recipe)))&&
     (!Object.hasOwn(d,'edits')||(obj(d.edits)&&Object.entries(d.edits).every(([key,f])=>food(f)&&key===f.id&&originalFood(key)?.category===f.category&&originalFood(key))));
@@ -738,7 +756,7 @@ async function restore(file){
     if(!validBackup(obj))throw Error();
     const extras=[obj.data.roles?'les rôles':'',obj.data.recipes?'les recettes':'',obj.data.edits?'les fiches modifiées':''].filter(Boolean);
     confirmDialog('Restaurer la sauvegarde ?',`Cette copie contient ${Object.keys(obj.data.days).length} jours et ${obj.data.stars.length} favoris. Elle remplacera le journal, les favoris, les aliments personnels et les réglages${extras.length?', ainsi que '+extras.join(', '):''} sur cet appareil.`,'Restaurer',()=>{
-      if(commit({removed:[],...obj.data})){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
+      if(commit({removed:[],savedFoods:[],...obj.data})){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
     });
   }catch{notice('Sélectionne une sauvegarde JSON exportée par Mes Macros 3.')}
 }
@@ -768,7 +786,7 @@ function submitForm(f){
     const vals=readInputs(f), e=f.elements, name=e.namedItem('name').value.trim(), label=e.measure.value.trim(), weight=number(e.weight.value);
     if(!name||!label||!(weight>0&&weight<=10000))throw Error('Vérifie le nom, la mesure et le poids pour une portion.');
     const food={name,id:'u-'+idGen(),category:'Mes aliments',unit:e.unit.value,units:[[label,weight]],nutrition:keys.map(k=>vals[k])};
-    if(commit({custom:[...data.custom,food]})){draft.query='';draft.filter='Mes aliments';openPortion(food.id)}
+    if(commit({custom:[...data.custom,food]})){draft.query='';draft.filter='Ma liste';openPortion(food.id)}
   }
   if(f.id==='importForm'){
     const rows=[...f.querySelectorAll('fieldset')].map(el=>{
@@ -834,6 +852,14 @@ function action(go,v){
     case 'savePortion':savePortion();break;
     case 'custom':customView();break;
     case 'manage':manage(true);break;
+    case 'startFoodImport':startFoodImport(v);break;
+    case 'readFoodClipboard':pasteFoodClipboard();break;
+    case 'copyFoodPrompt':copyFoodPrompt();break;
+    case 'checkFoodList':checkFoodList($('#foodPaste').value);break;
+    case 'backFoodPaste':foodPasteView();break;
+    case 'backFromFoodImport':backFromFoodImport();break;
+    case 'saveFoodList':saveFoodList();break;
+    case 'unlistFood':unlistFood(v);break;
     case 'manageBack':manage();break;
     case 'foodPage':foodPage=v;foodScroll=0;foodQuery='';manage();break;
     case 'editRecord':editRecord(v);break;
@@ -855,6 +881,7 @@ function action(go,v){
     case 'starOnly':sendManual(true);break;
     case 'paste':pasteView();break;
     case 'parse':{
+      if(isFoodList($('#paste').value)){startFoodImport('journal');break}
       try{
         importRows=parseImport($('#paste').value);
         if(importRows.length===1){draft.manual=importRows[0];manualView();notice('Vérifie les valeurs puis ajoute le repas.')}
@@ -894,13 +921,19 @@ document.addEventListener('input',e=>{
   if(t.id==='manageSearch'){foodQuery=t.value;managerList();$('.sheetBody').scrollTop=0}
   if(t.id==='favSearch'){favQuery=t.value;$('#favList').innerHTML=favList()}
   if(t.id==='foodSearch'){draft.query=t.value;refreshFoods()}
-  if(t.id==='paste')draft.raw=t.value;
+  if(t.id==='paste'){draft.raw=t.value;updatePasteAction()}
+  if(t.id==='foodPaste'){foodBatch.raw=t.value;$('#foodError').textContent=''}
   if(t.id==='amount'||t.id==='weight')updatePortion();
   if(t.id==='mealName')draft.name=t.value;
   if(t.form?.id==='manualForm'){draft.manual=Object.fromEntries(new FormData(t.form));draft.changed=true}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.hasAttribute('data-batch')&&foodBatch){
+    const row=foodBatch.rows.filter(x=>!x.reason)[Number(t.dataset.batch)];
+    if(row)row.selected=t.checked;
+    updateFoodSelection();
+  }
   if(t.id==='day'){
     if(validDay(t.value)&&t.value<=today())day=t.value;
     render();
