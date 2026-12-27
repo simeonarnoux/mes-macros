@@ -20,8 +20,7 @@ function unitLabels(){
   });
   updateFoodPreview();
 }
-function editFood(id,source=modal==='manage'?'manage':'favorites'){
-  if(source==='manage'&&modal==='manage')foodScroll=$('.sheetBody').scrollTop;
+function editFood(id,source='kitchen'){
   if(source==='choose')savedScroll=$('.sheetBody').scrollTop;
   else draft=null;
   editFoodId=id;foodOrigin=source;
@@ -35,10 +34,10 @@ function editFood(id,source=modal==='manage'?'manage':'favorites'){
   foodBasisMode=f&&!isByCount(f)&&!f.perPortion?'label':'portion';
   const values=f?Object.fromEntries(keys.map((k,i)=>[k,decimalText(f.nutrition[i])])):{};
   const reset=!!originalFood(id)&&(!!data.edits[id]||!!special);
-  const cta=f?'Enregistrer les modifications':source==='choose'?'Créer et choisir la quantité':'Enregistrer dans les favoris';
+  const cta=f?'Enregistrer les modifications':source==='choose'?'Créer et choisir la quantité':'Enregistrer dans Ma cuisine';
   show('editFood',f?'Modifier l’aliment':'Créer un aliment',`<form id="foodForm">
     <div class="foodIdentity">
-      <label>Nom de l’aliment<input required name="foodName" maxlength="80" placeholder="Ex. Pain de mie" value="${esc(f?.name||'')}"></label>
+      <label>Nom de l’aliment<input required name="foodName" maxlength="80" placeholder="Ex. Pain de mie" value="${esc(f?.name||(source==='choose'?draft.query:kitchenQuery).slice(0,80))}"></label>
       <label>Unité<select name="unit" id="foodBasis"><option value="g" ${unit==='g'?'selected':''}>g</option><option value="ml" ${unit==='ml'?'selected':''}>ml</option></select></label>
     </div>
     <div id="matchingFood" hidden></div>
@@ -59,14 +58,15 @@ function editFood(id,source=modal==='manage'?'manage':'favorites'){
     <p id="editError" role="alert"></p>
     ${f?'<p class="hint">Les repas déjà enregistrés gardent leurs valeurs.</p>':''}
     ${reset?button('undoFood','Rétablir la fiche d’origine','plain full'):''}
-    ${f?button('trashFood',icon('trash',18)+' Supprimer du catalogue','plain bad full',f.id):''}
-  </form>`,`<button form="foodForm" class="primary">${cta}</button>`,'foodBack',f?'Catalogue':'Favoris');
+    ${f?button('trashFood',icon('trash',18)+' Mettre à la corbeille','plain bad full',f.id):''}
+  </form>`,`<button form="foodForm" class="primary">${cta}</button>`,'foodBack','Ma cuisine');
   if(f&&foodBasisMode==='portion'&&!isByCount(f)){
     const portion=forItem(newItem(f));
     keys.forEach(k=>setNutrient($('#foodForm').elements[k],portion[k]));
   }
   arrangeFoodForm();
   unitLabels();
+  if(!f)showFoodMatch($('#foodForm').elements.foodName.value);
 }
 // Proposer la fiche existante avant de demander une deuxième saisie.
 function showFoodMatch(name){
@@ -74,29 +74,17 @@ function showFoodMatch(name){
   const f=!editFoodId&&q&&allFoods().find(x=>norm(x.name)===q);
   box.hidden=!f;
   if(!f){box.replaceChildren();return}
-  const saved=inMyFoods(f),item=newItem(f),values=forItem(item);
-  const label=foodOrigin==='choose'?(saved?'Choisir la quantité':'Ajouter aux favoris et continuer'):
-    saved?'Voir dans les favoris':'Ajouter cette fiche aux favoris';
-  box.innerHTML=`<strong>${esc(f.name)} · ${saved?'déjà dans les favoris':'dans le catalogue'}</strong>
-    <p>${esc(measureText(item))} · ${fmt(values.calories,0)} kcal</p>${chips(values)}
-    ${button('reuseFood',icon('star',17)+label,'secondary full',f.id)}
-    <p>Pour créer une autre fiche, précise la marque dans le nom.</p>`;
+  const item=newItem(f),values=forItem(item);
+  const label=foodOrigin==='choose'?'Choisir la quantité':'Voir sa fiche';
+  box.innerHTML='<strong>'+esc(f.name)+' · déjà dans Ma cuisine</strong><p>'+esc(measureText(item))+' · '+fmt(values.calories,0)+' kcal</p>'+chips(values)+
+    button('reuseFood',icon('check',17)+label,'secondary full',f.id)+'<p>Pour une autre fiche, précise la marque dans le nom.</p>';
 }
 function reuseFood(id){
-  const f=getFood(id);
-  if(!f||editFoodId||modal!=='editFood')return;
-  const saved=inMyFoods(f);
-  if(!saved&&!commit(pinPatch(f,true)))return;
-  if(foodOrigin==='choose'){
-    draft.query='';draft.filter='Favoris';savedScroll=0;openPortion(id);return;
-  }
-  closeSheet();showFavorites(f.name);
-  if(!saved)notice('Ajouté aux favoris');
+  if(!getFood(id)||editFoodId||modal!=='editFood')return;
+  if(foodOrigin==='choose')openPortion(id);else editFood(id);
 }
 function backFromFood(){
-  if(foodOrigin==='manage')manage();
-  else if(foodOrigin==='choose')choose();
-  else closeSheet();
+  if(foodOrigin==='choose')choose();else closeSheet();
 }
 function arrangeFoodForm(){
   const labels=foodBasisMode==='label';
@@ -153,12 +141,12 @@ function updateFoodPreview(converted=false){
   $('.foodSource [data-v=label]').textContent='100 '+unit;
   $('#basisTitle').textContent=(unit==='g'?'Poids':'Volume')+' ('+unit+')';
   $('#unitHint').textContent=optional?(unit==='g'?'Poids facultatif':'Volume facultatif'):
-    byLabel?'La première portion est celle proposée au journal.':'Les valeurs saisies concernent la première portion.';
+    byLabel?'Sans quantité, la portion proposée sera de 100 '+unit+'.':'Les valeurs saisies concernent la première portion.';
   $('#nutrientTitle').textContent=(converted?'Valeurs converties pour ':'Valeurs pour ')+(byLabel?'100 '+unit:title);
   const box=$('#foodPreview'),values=formNutrition();
   box.hidden=false;
   if(byLabel&&!known){
-    box.textContent='Indique '+(unit==='g'?'le poids':'le volume')+' de ta portion pour voir ses macros.';return;
+    box.textContent='Indique '+(unit==='g'?'le poids':'le volume')+' de ta portion si tu le connais.';return;
   }
   if(!okValues(values)){
     if(byLabel)box.textContent='L’appli calculera les macros de ta portion à partir de l’étiquette.';
@@ -184,11 +172,13 @@ function saveFood(form){
   if(!name)throw Error('Indique le nom de l’aliment.');
   const old=getFood(editFoodId);
   if((!old||norm(name)!==norm(old.name))&&allFoods().some(f=>norm(f.name)===norm(name)))
-    throw Error('Cet aliment existe déjà. Tu peux le retrouver dans le catalogue ou préciser sa marque.');
+    throw Error('Cet aliment existe déjà. Tu peux le retrouver dans Ma cuisine ou préciser sa marque.');
+  if((!old||norm(name)!==norm(old.name))&&allFoods(true).some(f=>norm(f.name)===norm(name)))throw Error('Cet aliment est dans la corbeille de Ma cuisine. Restaure sa fiche ou précise la marque.');
   const rows=[...form.querySelectorAll('.foodUnit')];
   const byCount=foodBasisMode==='portion'&&rows.length===1&&!$('[name=size]',rows[0]).value.trim();
   const unit=byCount?'portion':form.elements.unit.value;
   const units=rows.map(row=>[$('[name=label]',row).value.trim()||(rows.length===1?'portion':''),byCount?1:number($('[name=size]',row).value)]);
+  if(foodBasisMode==='label'&&rows.length===1&&!$('[name=size]',rows[0]).value.trim())units[0][1]=100;
   if(rows.length===1&&!(units[0][1]>0&&units[0][1]<=10000))
     throw Error('Indique '+(unit==='g'?'le poids en grammes':'le volume en millilitres')+' d’une seule portion.');
   if(!units.length||units.some(([text,n])=>!text||!(n>0&&n<=10000))||new Set(units.map(([label])=>norm(label))).size!==units.length)
@@ -200,15 +190,12 @@ function saveFood(form){
   if(foodBasisMode==='portion'&&!byCount)f.perPortion=true;
   if(base)changes.edits={...data.edits,[id]:f};
   else{
-    if(old?.favorite===false)f.favorite=false;
     changes.custom=[...data.custom.filter(c=>c.id!==id),f];
   }
   if(!commit(changes))return;
-  if(page==='favorites')render();
   if(foodOrigin==='choose'){
-    draft.query='';draft.filter='Favoris';savedScroll=0;openPortion(id);return;
+    draft.query='';savedScroll=0;openPortion(id);return;
   }
-  if(!editFoodId){closeSheet();showFavorites()}
-  else backFromFood();
-  notice(editFoodId?'Aliment modifié':'Ajouté aux favoris');
+  closeSheet();showKitchen(name);
+  notice(editFoodId?'Aliment modifié':'Aliment enregistré');
 }

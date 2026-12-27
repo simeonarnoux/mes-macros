@@ -1,13 +1,16 @@
 'use strict';
-// Les lignes du catalogue portent une base explicite pour les distinguer
-// des anciennes lignes du journal, déjà calculées pour le repas consommé.
-const foodExample='/aliments\nMon pain de mie;100g;279;7,1;50,4;4,4;tranche;20';
+// Une ligne porte les macros de la quantité indiquée, jamais celles d'une
+// autre base. Les conversions g/ml servent uniquement aux portions futures.
+const mealExample='/plat;Tartines;2\nPain de mie;50g;132;4;24;2\nConfiture;20g;50;0;12;0';
 const foodPrompt=[
-  'Prépare un import pour le catalogue de mon appli Mes Macros. Recherche les valeurs de chaque aliment pour 100 g ou 100 ml. Privilégie l’étiquette ou le fabricant pour les marques, puis la table Ciqual pour les aliments génériques. Distingue cru et cuit. Si une information essentielle manque, demande-la ou signale le produit à part sans inventer de chiffres.',
-  'Donne un seul bloc de texte à copier. Première ligne /aliments puis une ligne par aliment au format suivant.',
-  'Nom;100g;kcal;protéines;glucides;lipides;portion;taille',
-  'Pour une boisson, utilise 100ml. Les trois macros sont en grammes. Écris seulement des nombres dans les champs numériques. Mets la marque et la préparation dans le nom si utiles. Indique une portion pratique au singulier (pot, bol, tranche…) et sa taille en g ou ml, selon la base. Pour plusieurs portions, ajoute des paires ;portion;taille sur la même ligne. Garde les sources et les précisions sur les portions estimées hors du bloc.',
-  'Voici mes aliments'
+  'Prépare un seul bloc à coller dans Mes Macros V4 pour ce que je vais te décrire.',
+  'Commence par /plat;Nom du plat;nombre de parts. Pour un seul repas ou un aliment, utilise 1 part. Si je donne le poids final mesuré après cuisson, ajoute-le en dernier champ, par exemple ;600g. Ne le déduis pas du poids des ingrédients.',
+  'Pour chaque ingrédient du plat entier, écris une ligne au format Nom;quantité avec unité;kcal;protéines;glucides;lipides',
+  'Donne les valeurs TOTALES pour la quantité écrite sur chaque ligne, en kcal et en grammes de macros. Ne calcule ni le total du plat ni les valeurs par part. Une ligne peut par exemple ressembler à Pain de mie;50g;132;4;24;2',
+  'Utilise les quantités réelles (g, ml, cl, kg, L ou 2 tranches, 1 pot, etc.). Si une portion a un poids connu, tu peux préciser son nom après les macros, par exemple Whey;32g;121;23;4,8;1,1;shaker.',
+  'Pour une simple liste à conserver, utilise /plat;Ma liste;1. Je choisirai quoi enregistrer dans l’appli.',
+  'Distingue cru et cuit. Utilise mes étiquettes en priorité, sinon une source fiable. Précise les hypothèses, les estimations et les sources hors du bloc. Demande-moi les précisions indispensables avant de calculer.',
+  'Voici ce que je veux ajouter'
 ].join('\n')+'\n';
 let foodBatch=null;
 function foodLines(text){
@@ -16,10 +19,6 @@ function foodLines(text){
   })).filter(x=>x.text&&!/^```(?:\w+)?$/.test(x.text));
 }
 const isFoodCommand=t=>/^\/aliments\s*$/i.test(t);
-function isFoodList(text){
-  const first=foodLines(text)[0]?.text;
-  return !!first&&(isFoodCommand(first)||/^[^;\t]+[;\t]\s*100\s*(?:g|ml)\s*[;\t]/i.test(first));
-}
 function parseFoodList(raw){
   const lines=foodLines(raw);
   if(lines.length&&isFoodCommand(lines[0].text))lines.shift();
@@ -34,7 +33,7 @@ function parseFoodList(raw){
     const key=norm(name);
     if(!key||name.length>80)fail('Vérifie le nom de l’aliment (80 caractères maximum).');
     const unit=/^100\s*(g|ml)$/i.exec(base)?.[1].toLowerCase();
-    if(!unit)fail('Indique 100g ou 100ml juste après le nom. Pour un repas déjà calculé, utilise l’import du journal.');
+    if(!unit)fail('Indique 100g ou 100ml juste après le nom. Pour des quantités réelles, commence par « /plat;Nom;1 ».');
     const decimal=(s,max,reason)=>{
       if(!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(s)||!(number(s)>=0&&number(s)<=max))fail(reason);
       return number(s);
@@ -63,89 +62,175 @@ function parseFoodList(raw){
   }
   return result;
 }
-// Une fiche existante ne doit jamais être modifiée par un second collage.
-function classifyFoods(foods){
+function readQuantity(raw){
+  const m=/^(\d+(?:[.,]\d+)?|[.,]\d+)\s*([^\d;]*)$/u.exec(raw.trim());
+  if(!m)throw Error('Indique une quantité, par exemple 130 g, 5 cl ou 2 tranches.');
+  const amount=number(m[1]),unit=norm(m[2]);
+  if(!validWeight(amount))throw Error('La quantité doit être positive.');
+  const scale={g:1,gr:1,gramme:1,grammes:1,kg:1000,ml:1,cl:10,dl:100,l:1000,litre:1000,litres:1000};
+  if(Object.hasOwn(scale,unit)){
+    const size=round(amount*scale[unit]);
+    if(size<=0||size>10000)throw Error('Vérifie le poids ou le volume de la ligne.');
+    return {unit:['ml','cl','dl','l','litre','litres'].includes(unit)?'ml':'g',size};
+  }
+  if(amount>999||m[2].length>45||m[2]&&!unit)throw Error('Vérifie le nombre de portions et leur nom.');
+  const label=m[2].trim()||'portion';
+  return {unit:'portion',size:amount,label:amount>=2&&!/merguez|noix|pois|riz|jus$/i.test(label)?label.replace(/s$/i,''):label};
+}
+function parsePlate(raw){
+  const rows=foodLines(raw);
+  if(!rows.length)throw Error('Colle le texte de ton repas ou de ta recette.');
+  if(rows.length>501||raw.length>250000)throw Error('Limite le bloc à 500 ingrédients.');
+  const first=rows[0].text;
+  if(isFoodCommand(first)||(!first.startsWith('/')&&/^[^;\t]+[;\t]\s*100\s*(g|ml)\s*[;\t]/i.test(first)&&first.split(/[;\t]/).length>=8)){
+    return {list:parseFoodList(raw)};
+  }
+  const header=/^\/(?:plat|repas|recette)(?:[;\s]|$)/i.test(first);
+  let name='',parts=1,totalWeight=null;
+  if(header){
+    const fields=rows.shift().text.replace(/^\/\w+\s*[;\t]?\s*/,'').split(/[;\t]/).map(s=>s.trim());
+    if(fields.length>3||fields[0].length>160)throw Error('Commence par /plat;Nom du plat;8 ou /plat;Nom du plat;8;600g.');
+    name=fields[0];parts=number((fields[1]||'1').replace(/\s*parts?$/i,''));
+    if(!validParts(parts))throw Error('Le nombre de parts doit être un entier entre 1 et 1 000.');
+    if(fields[2]){
+      const weight=readQuantity(/^[\d.,]+$/.test(fields[2])?fields[2]+'g':fields[2]);
+      if(weight.unit!=='g')throw Error('Le poids du plat fini doit être en grammes.');
+      totalWeight=weight.size;
+    }
+  }
+  if(!rows.length||rows.length>500)throw Error('Ajoute entre 1 et 500 ingrédients sous le nom du plat.');
+  const entries=rows.map(({text,line})=>{
+    try{
+      const fields=text.replace(/[;\t]$/,'').split(/[;\t]/).map(s=>s.trim());
+      const legacy=fields.length===5;
+      if(legacy)fields.splice(1,0,'1 portion');
+      const [name,quantity,...rest]=fields;
+      if(!norm(name)||name.length>(legacy?300:80))throw Error('Vérifie le nom de l’ingrédient.');
+      if(rest.length<4||rest.length>5||!rest.slice(0,4).every(s=>/^(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(s)))
+        throw Error('Sépare le nom, la quantité, les kcal, les protéines, les glucides et les lipides par des points-virgules.');
+      const {unit,size,label}=readQuantity(quantity);
+      const totals=rest.slice(0,4).map(number),title=rest[4]||label||'portion';
+      if(!okValues(totals)||title.length>45)throw Error('Vérifie les valeurs et la portion.');
+      const count=unit==='portion';
+      const nutrition=count?totals.map(v=>v/size):normalizeFoodNutrition(totals,'portion',size,unit);
+      if(!okValues(nutrition))throw Error('Vérifie les valeurs par portion.');
+      return {food:{name,unit,nutrition,units:[[title,count?1:size]],category:'Mes aliments',...(!count?{perPortion:true}:{})},qty:count?size:1};
+    }catch(e){throw Error('Ligne '+line+' · '+e.message)}
+  });
+  return {name,parts,totalWeight,entries,header};
+}
+function foodIndex(){
   const active=new Map();
   for(const f of allFoods())if(!active.has(norm(f.name)))active.set(norm(f.name),f);
-  const bin=new Set(allFoods(true).map(f=>norm(f.name)));
-  return foods.map(food=>{
-    const key=norm(food.name),current=active.get(key);
-    if(current){
-      if(inMyFoods(current))return {food,reason:'Déjà dans les favoris',selected:false};
-      // Si la portion demandée existe déjà, la proposer en premier sans
-      // toucher aux mesures et aux fiches personnalisées.
-      const [label,weight]=food.units[0];
-      const preferred=!data.units[current.id]&&!data.edits[current.id]&&
-        food.unit===(current.unit||'g')&&current.units.some(([l,w])=>l===label&&w===weight)&&
-        current.units[0][0]!==label?{label,weight}:null;
-      const serving=preferred||newItem(current);
-      const units=[[serving.label,serving.weight],...current.units.filter(u=>u[0]!==serving.label)];
-      return {food:{...current,unit:current.unit||'g',units},link:current.id,preferred,reason:'',selected:true};
+  return {active,bin:new Set(allFoods(true).map(f=>norm(f.name)))};
+}
+// Les chiffres collés décrivent le repas. Une fiche existante, même si sa
+// portion ou sa marque diffère, ne doit jamais être écrasée par l'import.
+function applyPlate(plate){
+  const {active,bin}=foodIndex(),pending=new Map();
+  const items=plate.entries.map(({food,qty})=>{
+    const key=norm(food.name),known=active.get(key);
+    let id=known?.id;
+    if(!id&&!bin.has(key)){
+      const prior=pending.get(key);
+      if(prior&&(prior.unit!==food.unit||prior.nutrition.some((v,i)=>Math.abs(v-food.nutrition[i])>Math.max(.5,v*.04))))
+        throw Error('Deux ingrédients différents portent le nom « '+food.name+' ». Précise la marque ou l’état cru ou cuit.');
+      if(!prior)pending.set(key,{...food,id:'u-'+idGen()});
+      id=pending.get(key).id;
     }
-    const reason=bin.has(key)?'Dans la corbeille':'';
-    return {food,reason,selected:!reason};
+    const [label,weight]=food.units[0];
+    return {id:id||'meal-'+idGen(),name:food.name,label,weight,qty,unit:food.unit,nutrition:[...food.nutrition]};
   });
+  const creating=draft.recipe||draft.composing;
+  if(draft.recipe){draft.recipe=false;draft.composing=true;draft.fromKitchen=page==='kitchen'}
+  draft.items=items;draft.pending=[...pending.values()];
+  draft.name=plate.name;draft.parts=plate.parts;draft.totalWeight=plate.totalWeight;
+  draft.share=null;draft.servings=1;draft.imported=true;draft.changed=false;
+  draft.alsoRecipe=(creating||plate.header&&norm(plate.name)!=='ma liste'&&(items.length>1||plate.parts>1))&&!data.recipes.some(r=>norm(r.nom)===norm(plate.name));
+  draft.saveIngredients=draft.pending.length>0;
+  draft.query='';
 }
-function storeFoodList(foods){
-  const fresh=classifyFoods(foods).filter(x=>!x.reason);
-  if(!fresh.length)return 0;
-  const custom=data.custom.slice(),savedFoods=data.savedFoods.slice(),units={...data.units};
-  for(const {food,link,preferred} of fresh){
-    if(link&&link.startsWith('u-')){
-      const i=custom.findIndex(f=>f.id===link);
-      custom[i]={...custom[i],favorite:true};
-    }
-    else if(link)savedFoods.push(link);
-    else custom.push({...food,id:'u-'+idGen()});
-    if(preferred)units[link]=preferred;
+function newIngredients(items){
+  if(!draft.pending?.length)return [];
+  const {active,bin}=foodIndex(),used=new Set(items.map(it=>it.id));
+  const result=[];
+  for(const f of draft.pending){
+    if(!used.has(f.id))continue;
+    const known=active.get(norm(f.name));
+    if(known){
+      for(const it of items)if(it.id===f.id)it.id=known.id;
+    }else if(!bin.has(norm(f.name)))result.push(f);
   }
-  return commit({custom,savedFoods,units})?fresh.length:0;
+  return result;
 }
-function startFoodImport(source='settings'){
-  if(source==='manage')foodScroll=$('.sheetBody').scrollTop;
-  const raw=source==='journal'?$('#paste').value:'';
-  foodBatch={source,raw,rows:[]};
-  if(source==='journal'&&isFoodList(raw))checkFoodList(raw);
-  else foodPasteView();
-}
-function backFromFoodImport(){
-  const {source,raw}=foodBatch;
-  foodBatch=null;
-  if(source==='manage')manage();
-  else if(source==='journal'){draft.raw=raw;pasteView()}
-  else closeSheet();
-}
-function foodPasteView(error=''){
-  show('foodPaste','Importer une liste',`
-    <p class="importIntro">Ces aliments rejoindront tes favoris. Ton journal reste inchangé.</p>
-    <div class="row between pasteToolbar"><label for="foodPaste">Ta liste</label>
-      ${navigator.clipboard?.readText?button('readFoodClipboard',icon('clipboard',17)+' Coller','plain'):''}</div>
-    <textarea id="foodPaste" rows="6" aria-describedby="foodError" placeholder="${esc(foodExample)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(foodBatch.raw)}</textarea>
-    <p id="foodError" role="alert">${esc(error)}</p>
-    <section class="promptBox">
-      <h3>Pour ta prochaine liste</h3>
-      <p>Copie la consigne dans ChatGPT et ajoute les noms de tes aliments à la suite.</p>
+function pasteView(){
+  show('paste','Coller depuis ChatGPT',`
+    <p>Un seul bloc pour le plat et ses ingrédients. Vérifie ta portion avant d’enregistrer.</p>
+    <div class="row between pasteToolbar"><label for="paste">Ton texte</label>
+      ${navigator.clipboard?.readText?button('readClipboard',icon('clipboard',17)+' Coller','plain'):''}</div>
+    <textarea id="paste" rows="5" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="parseError" placeholder="${esc(mealExample)}">${esc(draft.raw)}</textarea>
+    <div id="parseError" role="alert"></div>
+    <section class="promptBox"><h3>Besoin du bon format ?</h3>
+      <p>Copie la consigne dans ChatGPT, puis ajoute ta recette ou ta liste d’aliments.</p>
       ${button('copyFoodPrompt',icon('copy',17)+' Copier la consigne','secondary full')}
       <textarea id="promptFallback" aria-label="Consigne à copier" rows="5" readonly hidden>${esc(foodPrompt)}</textarea>
     </section>
-    <details class="foodFormat"><summary>Format et exemple</summary>
-      <p>Une ligne par aliment. Les quatre valeurs sont données pour 100 g ou 100 ml. La taille d’une portion est en g ou en ml.</p>
-      <pre>Nom;100g;kcal;protéines;glucides;lipides;portion;taille</pre>
-      <p>Exemple avec une tranche de 20 g</p>
-      <pre>${esc(foodExample)}</pre>
-      <p>Tu peux ajouter une deuxième portion à la fin de la ligne avec <code>;grande tranche;35</code>.</p>
-    </details>`,button('checkFoodList','Vérifier la liste '+icon('right',17),'primary'),'backFromFoodImport','Favoris');
+    <details class="foodFormat"><summary>Voir un exemple</summary>
+      <p>Commence par le nom et le nombre de parts. Sur chaque ligne, mets les valeurs de la quantité indiquée, dans l’ordre kcal, protéines, glucides et lipides.</p>
+      <pre>${esc(mealExample)}</pre>
+      <p>Tu peux préciser le poids du plat fini après le nombre de parts. Les anciens formats de collage fonctionnent aussi.</p>
+    </details>`,button('parse','Vérifier '+icon('right',17),'primary'),draft.fromKitchen?'':'choose',draft.fromKitchen?'Ma cuisine':dayLabel());
 }
-async function pasteFoodClipboard(){
-  const input=$('#foodPaste'),before=input.value;
+async function pasteClipboard(){
+  const input=$('#paste'),before=input.value;
   try{
     const text=await navigator.clipboard.readText();
     if(!input.isConnected||input.value!==before)return;
     if(!text.trim())throw Error();
-    input.value=text;foodBatch.raw=text;$('#foodError').textContent='';
+    input.value=text;draft.raw=text;$('#parseError').textContent='';
   }catch{
-    if(input.isConnected){input.focus();$('#foodError').textContent='Appuie longtemps dans le champ et choisis « Coller ».'}
+    if(input.isConnected){input.focus();$('#parseError').textContent='Appuie longtemps dans le champ et choisis « Coller ».'}
   }
+}
+function checkPaste(){
+  const raw=$('#paste').value;
+  draft.raw=raw;
+  try{
+    const plate=parsePlate(raw);
+    if(plate.list){reviewList(plate.list);return}
+    applyPlate(plate);recap();
+  }catch(e){
+    const info=$('#parseError');
+    if(!info)throw e;
+    info.textContent=e.message;info.scrollIntoView({block:'nearest'});
+  }
+}
+// Compatibilité avec les anciennes listes /aliments, sans changement du journal.
+function reviewList(foods){
+  const {active,bin}=foodIndex();
+  foodBatch=foods.map(food=>{
+    const name=norm(food.name),reason=active.has(name)?'Déjà dans Ma cuisine':bin.has(name)?'Dans la corbeille':'';
+    return {food,reason,selected:!reason};
+  });
+  const items=foodBatch.map(({food,reason},i)=>{
+    const it=newItem({...food,id:'temp'});
+    return `<label class="foodPreview"><input type="checkbox" data-batch="${i}" ${reason?'disabled':'checked'}>
+      <span class="grow"><strong>${esc(food.name)}</strong><span class="importPortion">${esc(reason||measureText(it))}</span></span>
+      ${reason?'':'<span class="importServing">'+energy(forItem(it))+'</span>'}</label>`;
+  }).join('');
+  show('foodReview','Enregistrer les aliments',`<p>Les fiches cochées rejoindront Ma cuisine. Le journal reste inchangé.</p>${items}`,
+    button('saveList','','primary'),'paste','Ma cuisine');
+  updateFoodSelection();
+}
+function updateFoodSelection(){
+  const n=foodBatch.filter(r=>r.selected&&!r.reason).length,save=$('[data-go=saveList]');
+  save.disabled=!n;
+  save.textContent=n?'Enregistrer '+n+' aliment'+(n>1?'s':''):'Aucun nouvel aliment';
+}
+function saveList(){
+  const fresh=foodBatch.filter(r=>r.selected&&!r.reason).map(r=>({...r.food,id:'u-'+idGen()}));
+  if(!fresh.length||!commit({custom:[...data.custom,...fresh]}))return;
+  closeSheet();kitchenQuery='';goto('kitchen');notice('Aliments enregistrés');
 }
 async function copyFoodPrompt(){
   const field=$('#promptFallback');
@@ -159,70 +244,4 @@ async function copyFoodPrompt(){
       notice('Utilise « Copier » sur le texte sélectionné.');
     }
   }
-}
-function checkFoodList(raw){
-  foodBatch.raw=raw;
-  try{foodBatch.rows=classifyFoods(parseFoodList(raw))}
-  catch(e){
-    if(modal!=='foodPaste')foodPasteView(e.message);
-    else{
-      const info=$('#foodError');info.textContent=e.message;
-      info.scrollIntoView({block:'nearest'});
-    }
-    return;
-  }
-  foodReview();
-}
-function foodReview(){
-  const rows=foodBatch.rows,available=rows.filter(x=>!x.reason),skipped=rows.filter(x=>x.reason);
-  const items=available.map(({food:f,selected,link},i)=>{
-    const [portion,size]=f.units[0];
-    const preview=forItem({weight:size,qty:1,unit:f.unit,nutrition:f.nutrition});
-    const label=isByCount(f)?portionName(portion):portionName(portion)+' · '+fmt(size,3)+' '+f.unit;
-    const others=f.units.slice(1).map(([name,weight])=>esc(name)+' · '+fmt(weight,2)+' '+f.unit);
-    return `<label class="foodPreview">
-      <input type="checkbox" data-batch="${i}" aria-label="Ajouter ${esc(f.name)}" ${selected?'checked':''}>
-      <span class="grow"><strong>${esc(f.name)}</strong>
-        <span class="importPortion">${esc(label)}</span>
-        ${chips(preview)}
-        ${others.length?`<span class="importPortion">${others.join(' / ')}</span>`:''}
-        ${link?'<span class="linkedFood">Fiche du catalogue conservée</span>':''}
-      </span>
-      <span class="importServing">${energy(preview)}</span>
-    </label>`;
-  }).join('');
-  const skippedText=skipped.length?`<section class="importSkipped">
-    <h3>${skipped.length===1?'Une fiche ignorée':skipped.length+' fiches ignorées'}</h3>
-    <p>Les fiches existantes restent intactes. Tu peux préciser une marque pour créer une autre fiche.</p>
-    ${skipped.map(x=>`<div><strong>${esc(x.food.name)}</strong><span>${x.reason}</span></div>`).join('')}
-  </section>`:'';
-  show('foodReview','Vérifie tes aliments',`
-    ${available.length?'<p>Les aliments cochés rejoindront tes favoris. Les calories et les macros correspondent à la première portion de chaque fiche.</p>':''}
-    ${items}${skippedText}
-    ${available.length?button('backFoodPaste',icon('edit',16)+' Corriger la liste','plain full'):''}`,
-    available.length?button('saveFoodList','','primary'):button('backFoodPaste','Modifier la liste','primary'),
-    'backFoodPaste','Favoris');
-  updateFoodSelection();
-}
-function updateFoodSelection(){
-  const save=$('[data-go="saveFoodList"]');if(!save)return;
-  const n=foodBatch.rows.filter(x=>x.selected&&!x.reason).length;
-  save.disabled=!n;
-  save.textContent=n?'Ajouter '+n+' aliment'+(n>1?'s':''):'Sélectionne un aliment';
-}
-function saveFoodList(){
-  if(!foodBatch||modal!=='foodReview')return;
-  const foods=foodBatch.rows.filter(r=>r.selected&&!r.reason).map(r=>r.food);
-  if(!foods.length)return;
-  const count=storeFoodList(foods);
-  if(!count)return;
-  const source=foodBatch.source;
-  foodBatch=null;
-  if(source==='journal'){
-    draft.raw='';draft.filter='Favoris';draft.query='';savedScroll=0;
-    render();choose();
-  }else{
-    closeSheet();showFavorites();
-  }
-  notice(count===1?'Aliment enregistré':count+' aliments enregistrés');
 }

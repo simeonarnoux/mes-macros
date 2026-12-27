@@ -84,9 +84,7 @@ function showMacroWin(earned,preview=false){
   });
 }
 
-let winFromCatalog=false;
 function showDailyWin(totals,preview=false){
-  winFromCatalog=modal==='manage';
   const stamp=preview?'Aperçu du trophée':dateFormat(today(),{weekday:'long',day:'numeric',month:'long'});
   const recap=keys.map((key,i)=>`<div style="--tone:${colors[i]};--wait:${640+i*85}ms">
     <span>${icon(symbols[i],19)}${labels[i]}</span>
