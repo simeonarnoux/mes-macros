@@ -294,7 +294,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 3.5 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 3.5.1 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={

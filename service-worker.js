@@ -1,10 +1,10 @@
 // Mes Macros • une même version des scripts et du catalogue, même hors connexion.
 const PREFIX = 'mes-macros-' + self.registration.scope + '-';
-const CACHE = PREFIX + '3.5';
+const CACHE = PREFIX + '3.5.1';
 const FILES = ['./','./index.html','./style.css?v=3.5','./interface.css?v=3.4','./aliments.js?v=3.1',
   './roles.js?v=3.3','./catalogue.js?v=3.4','./repas.js?v=3.1.1','./import-aliments.js?v=3.4','./favoris.js?v=3.4','./fiche.js?v=3.4',
-  './celebrations.css?v=3.5','./celebrations.js?v=3.5','./script.js?v=3.5',
-  './manifest.json','./icon-192.png?v=3.0','./icon-512.png?v=3.0','./interface.ttf'];
+  './celebrations.css?v=3.5','./celebrations.js?v=3.5','./script.js?v=3.5.1',
+  './manifest.json','./apple-touch-icon.png','./icon-192.png?v=3.5.1','./icon-512.png?v=3.5.1','./interface.ttf'];
 const URLS=FILES.map(p=>new URL(p,self.registration.scope).href);
 self.addEventListener('install', event=>{
   event.waitUntil((async()=>{
