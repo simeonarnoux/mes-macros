@@ -1,0 +1,76 @@
+/* V5 Cloud — Améthyste, responsive additions. Original mobile dashboard remains intact. */
+:root{--accent:#c2a3ff;--cloud:#b49aff}
+body:not(.v5-ready) #pageScroll,body:not(.v5-ready) #nav{visibility:hidden;pointer-events:none}
+#gate{position:fixed;inset:0;display:grid;place-items:center;z-index:100;background:radial-gradient(ellipse at 50% 30%,#2b1d45,#0b0913 70%);padding:24px}
+.gateCard{background:linear-gradient(145deg,#241a38dd,#141021ee);border:1px solid #8261ae60;box-shadow:0 30px 90px #07040d99,inset 0 1px #ffffff12;border-radius:28px;max-width:400px;width:100%;padding:36px 28px;text-align:center;display:grid;justify-items:center;gap:14px}
+.gateCard img{border-radius:20px;box-shadow:0 0 32px #9d68ff44}
+.gateCard h1{font-size:27px;margin:5px 0 0;letter-spacing:-.4px}.gateCard h1 span{color:#c2a3ff}
+.gateCard p{max-width:300px;line-height:1.55;color:#c5b8d7;margin:0 0 8px}
+.googleBtn{background:#f4f0fa;color:#21192c;border-radius:15px;width:100%;min-height:53px;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:700}
+.googleG{font-size:24px;color:#4285f4;font-weight:800}.gateTrust{font-size:12px;line-height:1.5;color:#b9acca;text-align:left;display:flex;align-items:flex-start;gap:9px}.gateTrust input{margin-top:3px;accent-color:#b49aff}.gateNote{color:#ab96c7;font-size:12px}
+.cloudBar{display:flex;justify-content:flex-end;align-items:center;min-height:30px;margin:3px 0 4px;max-width:620px;margin-inline:auto}
+#cloudIndicator{display:flex;gap:7px;align-items:center;font-size:11px;line-height:1.2;color:#c8b7e3;background:#251b37aa;border:1px solid #9876d238;border-radius:30px;padding:7px 10px;min-height:28px;opacity:1}
+#cloudIndicator:disabled{opacity:1;cursor:default}
+.cloudDot{width:7px;height:7px;border-radius:50%;background:#c2a3ff;box-shadow:0 0 10px #c2a3ff88}
+#cloudIndicator[data-state=synced] .cloudDot{background:#91d9bd;box-shadow:0 0 10px #91d9bd88}
+#cloudIndicator[data-state=offline] .cloudDot,#cloudIndicator[data-state=error] .cloudDot,#cloudIndicator[data-state=conflict] .cloudDot{background:#f2bc86;box-shadow:0 0 10px #f2bc8680}
+#cloudIndicator[data-state=syncing] .cloudDot{animation:cloudPulse 1s infinite alternate}
+@keyframes cloudPulse{to{opacity:.35}}
+.cloudCount{background:#b49aff28;padding:2px 6px;border-radius:10px;color:#e5dbff}
+.cloudTag{font-size:11px;border:1px solid #b49aff55;border-radius:10px;padding:5px 8px;color:#c2a3ff}
+.cloudSettings p{margin:6px 0;color:var(--muted)}.cloudStatusDetail{display:flex;flex-direction:column;gap:5px;padding:12px 0;color:#c8b7e3;font-size:13px}
+.conflictJson{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;font-size:11px}
+.desktopSummary,.desktopWeek{display:none}
+body.saving{cursor:progress}body.saving #sheet button,body.saving #root button{pointer-events:none}
+@media(min-width:900px){
+ body{max-width:1600px;padding:25px 32px 38px 244px;min-height:100vh}
+ #pageScroll{max-width:1320px;margin:0 auto}
+ .top{padding:0 0 17px;min-height:54px}.logo{gap:9px}.logo span{font-size:17px}
+ .cloudBar{max-width:none;margin:11px 0 0;justify-content:flex-end}
+ #nav{position:fixed;top:104px;left:22px;right:auto;transform:none;width:198px;display:flex;flex-direction:column;gap:8px;max-width:none;padding:12px;background:linear-gradient(160deg,#20172ee8,#171023e8);border:1px solid #9572ca37;box-shadow:0 16px 40px #09060f6b;backdrop-filter:blur(20px);border-radius:22px}
+ #nav button{justify-content:flex-start;flex-direction:row;text-align:left;min-height:50px;padding:12px 14px;gap:12px;font-size:14px;border:1px solid transparent}
+ #nav button svg{width:22px;height:22px}
+ #nav .active{color:#e6d6ff;background:linear-gradient(105deg,#7a51b942,#9a76df17);border-color:#b49aff3e}
+ #nav .active:before{left:0;bottom:auto;top:12px;width:3px;height:24px;border-radius:4px}
+ .dashboard{grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:22px;margin-top:18px;align-items:start}
+ .dashboard .summary{display:none}
+ .desktopSummary{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ .desktopMetric{min-width:0;background:linear-gradient(145deg,#21182e,#181224);border:1px solid #a48bc326;border-radius:19px;padding:15px 13px;box-shadow:0 12px 28px #08061142;color:var(--tone)}
+ .metricTop{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650}.metricTop span{color:#ddd3e8}
+ .metricBody{display:flex;align-items:center;gap:10px;margin:15px 0 12px}.metricBody svg{width:52px;flex-shrink:0}.metricBody strong{font-size:clamp(20px,2.1vw,32px);line-height:1.15;display:block;color:#f1eafb}.metricBody span{color:#b4a8c6;font-size:11px}
+ .metricFoot{font-size:10px;line-height:1.4;color:var(--tone)}
+ .dashboard .meals{max-width:none;margin:0;min-width:0}.dashboard .heading{margin:0 0 15px}.dashboard .heading h1{font-size:29px}
+ .desktopWeek{display:block;min-width:0;margin:0;padding:16px}.desktopWeek h2{font-size:18px}.weekBars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:16px 0 6px}
+ .weekBar{display:flex;flex-direction:column;gap:6px;min-width:0;align-items:center;font-size:10px;color:#b5a7c7;padding:0;border-radius:11px}.weekBar b,.weekBar small{font-size:10px}.barSpace{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100px;border-radius:9px;background:#b49aff0a}.barSpace i{width:65%;max-width:27px;border-radius:7px;background:linear-gradient(#c7a6ff,#6745a0);min-height:3px}.weekBar.chosen{color:#e5d8ff}.weekBar.chosen .barSpace{background:#b49aff1a}
+ .narrow{margin-top:18px;max-width:860px}.rolesPage{max-width:740px}
+}
+@media(min-width:900px) and (max-width:1100px){
+ body{padding-left:200px;padding-right:24px}#nav{left:15px;width:170px;padding:9px}#nav button{font-size:13px;gap:9px;padding:10px}.desktopSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard{grid-template-columns:1fr}.desktopWeek{display:none}
+}
+@media(max-width:899px){.cloudBar{min-height:24px;margin-top:1px;margin-bottom:1px}#cloudIndicator{font-size:10px;padding:5px 9px;min-height:24px}}
+@media(prefers-reduced-motion:reduce){.cloudDot{animation:none!important}}
+
+/* V5.0 preview 2 — keep the original animated Améthyste calorie dial on desktop. */
+@media(min-width:1151px){
+ .dashboard{grid-template-columns:minmax(290px,.85fr) minmax(0,1.35fr);grid-template-areas:"summary indicators" "summary meals" "summary week";grid-template-rows:auto auto 1fr;column-gap:clamp(20px,3vw,44px);row-gap:20px;align-items:start}
+ .dashboard .summary{display:block;grid-area:summary;width:100%;max-width:530px;min-width:0;margin:0 auto;padding:18px 0 0}
+ .dashboard .summary .dial{width:min(100%,395px);min-width:0;max-width:100%;aspect-ratio:1}
+ .dashboard .summary .instruments{margin-bottom:20px}
+ .dashboard .summary .meters{display:none}
+ .dashboard .summary .center strong{font-size:clamp(40px,4.2vw,68px)}
+ .desktopSummary{grid-area:indicators;grid-column:auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .desktopSummary .desktopMetric:first-child{display:none}
+ .desktopMetric{padding:14px 12px}.metricBody{gap:7px}.metricBody svg{width:clamp(28px,3.2vw,49px)}
+ .metricBody strong{font-size:clamp(17px,2vw,30px)}
+ .dashboard .meals{grid-area:meals}
+ .desktopWeek{grid-area:week}
+}
+@media(min-width:900px) and (max-width:1150px){
+ .dashboard{grid-template-columns:minmax(0,1fr);grid-template-areas:"summary" "meals" "week";gap:22px}
+ .dashboard .summary{display:block;grid-area:summary;width:100%;max-width:530px;margin:0 auto}
+ .dashboard .summary .dial{width:min(100%,350px);min-width:0}
+ .dashboard .summary .meters{display:grid}
+ .desktopSummary{display:none}
+ .dashboard .meals{grid-area:meals}
+ .desktopWeek{display:block;grid-area:week}
+}

@@ -227,9 +227,9 @@ function updateFoodSelection(){
   save.disabled=!n;
   save.textContent=n?'Enregistrer '+n+' aliment'+(n>1?'s':''):'Aucun nouvel aliment';
 }
-function saveList(){
+async function saveList(){
   const fresh=foodBatch.filter(r=>r.selected&&!r.reason).map(r=>({...r.food,id:'u-'+idGen()}));
-  if(!fresh.length||!commit({custom:[...data.custom,...fresh]}))return;
+  if(!fresh.length||!await commit({custom:[...data.custom,...fresh]}))return;
   closeSheet();kitchenQuery='';goto('kitchen');notice('Aliments enregistrés');
 }
 async function copyFoodPrompt(){

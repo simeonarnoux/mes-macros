@@ -15,14 +15,14 @@ function showBin(){
     </div>`).join('');
   show('bin','Corbeille',rows||'<p>La corbeille est vide.</p>','','','Ma cuisine');
 }
-function moveFood(id,remove){
+async function moveFood(id,remove){
   const food=allFoods(!remove).find(f=>f.id===id);
   if(!food)return;
   if(!remove&&allFoods().some(f=>norm(f.name)===norm(food.name))){
     notice('Une fiche du même nom existe déjà. Renomme-la avant de restaurer celle-ci.');return;
   }
   const removed=remove?[...data.removed,id]:data.removed.filter(x=>x!==id);
-  if(!commit({removed}))return;
+  if(!await commit({removed}))return;
   if(modal==='editFood')closeSheet();
   render();if(modal==='bin')showBin();
   if(remove)notice(food.name+' dans la corbeille',()=>moveFood(id,false));
@@ -31,9 +31,9 @@ function moveFood(id,remove){
 function purgeFood(id){
   const f=data.custom.find(x=>x.id===id);
   if(!f||!data.removed.includes(id))return;
-  confirmDialog('Supprimer définitivement ?',`La fiche « ${f.name} » sera effacée. Les repas et les recettes conserveront leurs valeurs.`,'Supprimer',()=>{
+  confirmDialog('Supprimer définitivement ?',`La fiche « ${f.name} » sera effacée. Les repas et les recettes conserveront leurs valeurs.`,'Supprimer',async()=>{
     const units={...data.units};delete units[id];
-    if(commit({units,custom:data.custom.filter(x=>x.id!==id),removed:data.removed.filter(x=>x!==id)})){
+    if(await commit({units,custom:data.custom.filter(x=>x.id!==id),removed:data.removed.filter(x=>x!==id)})){
       render();showBin();notice('Fiche supprimée définitivement');
     }
   },showBin);
@@ -41,10 +41,10 @@ function purgeFood(id){
 function resetFood(){
   const id=editFoodId;
   if(!originalFood(id))return;
-  confirmDialog('Rétablir la fiche d’origine ?','Les repas et les recettes resteront inchangés.','Rétablir',()=>{
+  confirmDialog('Rétablir la fiche d’origine ?','Les repas et les recettes resteront inchangés.','Rétablir',async()=>{
     const units={...data.units},edits={...data.edits};
     delete units[id];delete edits[id];
-    if(commit({units,edits})){
+    if(await commit({units,edits})){
       render();backFromFood();notice('Fiche d’origine rétablie');
     }
   },()=>editFood(id,foodOrigin));

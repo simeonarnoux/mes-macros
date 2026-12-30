@@ -96,13 +96,13 @@ function loadRecipe(i,context={}){
 function removeRecipe(i){
   const r=data.recipes[i];
   if(!r)return;
-  confirmDialog('Supprimer la recette ?',`« ${r.nom} » sera retirée de Ma cuisine. Les repas du journal resteront inchangés.`,'Supprimer',()=>{
+  confirmDialog('Supprimer la recette ?',`« ${r.nom} » sera retirée de Ma cuisine. Les repas du journal resteront inchangés.`,'Supprimer',async()=>{
     const before=data.recipes,recipes=before.filter((_,k)=>k!==i);
-    if(!commit({recipes}))return;
+    if(!await commit({recipes}))return;
     closeSheet();render();
-    notice('Recette supprimée',()=>{
-      if(data.recipes!==recipes){notice('La liste a changé.');return}
-      if(commit({recipes:before})){render();notice('Recette restaurée')}
+    notice('Recette supprimée',async()=>{
+      if(JSON.stringify(data.recipes)!==JSON.stringify(recipes)){notice('La liste a changé.');return}
+      if(await commit({recipes:before})){render();notice('Recette restaurée')}
     });
   },()=>startRecipe(r,i));
 }
@@ -118,7 +118,7 @@ function makeRecord(){
   else if(draft.parts>1||draft.servings!==1)r.servings=draft.servings;
   return {...r,...estimate()};
 }
-function savePortion(later=false){
+async function savePortion(later=false){
   if(!draft.items.length)return;
   const keepOnly=draft.recipe||later;
   const writeRecipe=draft.recipe||draft.alsoRecipe||later&&!draft.imported;
@@ -134,6 +134,7 @@ function savePortion(later=false){
     const rec={nom:d.name.trim()||titleFor(items),items,parts:d.parts};
     if(d.totalWeight)rec.totalWeight=d.totalWeight;
     const prev=data.recipes[d.recipeIndex];
+    if(prev){rec._mmid=prev._mmid;rec._mmorder=prev._mmorder}
     if(prev?.defaultServings&&prev.defaultServings<=rec.parts)rec.defaultServings=prev.defaultServings;
     const others=data.recipes.filter((_,i)=>i!==d.recipeIndex);
     duplicate=d.recipeIndex<0&&others.some(x=>sameRecipe(x,rec));
@@ -148,7 +149,7 @@ function savePortion(later=false){
   }
   if(keepOnly){
     if(!Object.keys(patch).length){notice(duplicate?'Cette recette est déjà dans Ma cuisine.':'Choisis ce que tu veux garder dans Ma cuisine.');return}
-    if(!commit(patch))return;
+    if(!await commit(patch))return;
     closeSheet();
     if(page==='kitchen')showKitchen(patch.recipes?.[d.recipeIndex<0?0:d.recipeIndex]?.nom||(fresh.length===1?fresh[0].name:''));
     else render();
@@ -156,17 +157,17 @@ function savePortion(later=false){
     return;
   }
   const record=makeRecord();record.items=items;
-  saveRows([record],patch);
+  await saveRows([record],patch);
 }
 // Une seule écriture logique pour le journal, les fiches, la recette et les objectifs.
-function saveRows(rows,patch={}){
+async function saveRows(rows,patch={}){
   const d=draft.d,list=[...lines(d)];
-  if(draft.index>=0)list[draft.index]={...rows[0],heure:draft.old.heure||''};
+  if(draft.index>=0)list[draft.index]={...rows[0],heure:draft.old.heure||'',_mmid:draft.old._mmid,_mmorder:draft.old._mmorder};
   else list.push(...rows.map(r=>({...r,heure:d===today()?time():''})));
   patch.days={...data.days,[d]:list};
   const event=d===today()?goalEvent(d,lines(d),list,data.goals,data.wins):null;
   if(event?.stamp)patch.wins=event.stamp;
-  if(!commit(patch))return;
+  if(!await commit(patch))return;
   const changed=draft.index>=0;
   closeSheet();day=d;
   if(page==='kitchen')goto('today');else render();

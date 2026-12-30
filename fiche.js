@@ -167,7 +167,7 @@ function normalizeFoodNutrition(values,mode,weight,unit){
   }
   return result;
 }
-function saveFood(form){
+async function saveFood(form){
   const name=form.elements.foodName.value.trim();
   if(!name)throw Error('Indique le nom de l’aliment.');
   const old=getFood(editFoodId);
@@ -192,7 +192,7 @@ function saveFood(form){
   else{
     changes.custom=[...data.custom.filter(c=>c.id!==id),f];
   }
-  if(!commit(changes))return;
+  if(!await commit(changes))return;
   if(foodOrigin==='choose'){
     draft.query='';savedScroll=0;openPortion(id);return;
   }

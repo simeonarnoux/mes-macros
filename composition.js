@@ -49,15 +49,15 @@ function updatePortion(){
   sheet.querySelectorAll('[data-go=addItem],[data-go=logItem]').forEach(b=>b.disabled=!ok);
   const tag=$('.pickUnits .chosen small');if(tag&&ok)tag.textContent=`≈ ${fmt(value.weight,2)} ${value.unit}`;
 }
-function addItem(logNow=false){
+async function addItem(logNow=false){
   if(!editor?.value)return;
   const {value:item,index,keep,exact}=editor;
-  if(keep&&!exact&&!commit({units:{...data.units,[item.id]:{label:item.label,weight:item.weight}}}))return;
+  if(keep&&!exact&&!await commit({units:{...data.units,[item.id]:{label:item.label,weight:item.weight}}}))return;
   const first=index<0&&!draft.items.length;
   if(index<0)draft.items.push(clone(item));else draft.items[index]=clone(item);
   draft.changed=true;draft.query='';savedScroll=0;
   if(logNow){
-    try{savePortion()}finally{if(modal==='portion')draft.items.pop()}
+    try{await savePortion()}finally{if(modal==='portion')draft.items.pop()}
     return;
   }
   editor=null;

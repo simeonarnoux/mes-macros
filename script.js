@@ -3,10 +3,11 @@
 
 // Les clés de la version 2.1.1 restent inchangées.
 const $ = (s, root=document) => root.querySelector(s);
-const KEYS = {days:'mesMacros-historique', goals:'mesMacros-objectifs', stars:'mesMacros-favoris',
+const LEGACY_KEYS = {days:'mesMacros-historique', goals:'mesMacros-objectifs', stars:'mesMacros-favoris',
     motion:'mesMacros-animations', units:'mesMacros-portions', custom:'mesMacros-aliments', wins:'mesMacros-celebrations',
     roles:'mesMacros-roles', recipes:'mesMacros-recettes', suggestions:'mesMacros-suggestions', edits:'mesMacros-modifications',
     removed:'mesMacros-corbeille',savedFoods:'mesMacros-ma-liste'};
+const KEYS=Object.fromEntries(Object.entries(LEGACY_KEYS).map(([k,v])=>[k,'mesMacrosV5-preview:'+v]));
 const DEFAULT = {days:{},goals:{calories:2600,proteines:105,glucides:365,lipides:80},
     stars:[],motion:true,units:{},custom:[],wins:{},roles:{names:firstCast,days:{}},recipes:[],suggestions:true,edits:{},removed:[],savedFoods:[]};
 const keys = Object.keys(DEFAULT.goals);
@@ -34,12 +35,12 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const sum=(list,parts=1)=>Object.fromEntries(keys.map(k=>[k,round(list.reduce((n,r)=>n+Number(r[k]||0),0)/parts)]));
 const okValues=v=>v.every(n=>Number.isFinite(n)&&n>=0&&n<1e8);
 const idGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-let data={}, readOnly=false, memoryOnly=false;
+let data={}, readOnly=false, memoryOnly=false, mmCloud=null, mmModel=null, liveCloud=false, saving=false, appReady=false;
 let day=today(), lastDay=day, page='today', period=7, toastTimer, lastFocus;
 const sheet=$('#sheet'), root=$('#root');
 const warning=msg=>{$('#warning').hidden=false;$('#warning').textContent=msg};
 function loadData(){
-  try{localStorage.getItem('mesMacros-historique')}catch{
+  try{localStorage.getItem(KEYS.days)}catch{
     memoryOnly=true;warning('Stockage indisponible sur cet appareil. Cette session est temporaire.');
   }
   for(const [k,id] of Object.entries(KEYS)){
@@ -56,7 +57,7 @@ function loadData(){
   }
   if(readOnly) warning('Une ancienne donnée est illisible. Par précaution, le journal est en lecture seule. Exporte ta sauvegarde dans Réglages.');
 }
-function commit(patch){
+function commitPreview(patch){
   if(readOnly){notice('Lecture seule. Consulte les réglages.');return false}
   if(patch.recipes&&!Object.hasOwn(patch,'stars'))patch={...patch,stars:[]};
   const old=[];
@@ -76,6 +77,19 @@ function commit(patch){
     return false;
   }
 }
+async function commit(patch){
+  if(!appReady||readOnly||saving){notice('Enregistrement indisponible. Réessaie dans un instant.');return false}
+  saving=true;document.body.classList.add('saving');
+  try{
+    if(patch.recipes&&!Object.hasOwn(patch,'stars'))patch={...patch,stars:[]};
+    const normalized=mmModel.normalizeState({...data,...patch});
+    if(liveCloud){data=await mmCloud.commit(data,normalized);return true}
+    const updated=Object.fromEntries(Object.keys(patch).map(k=>[k,normalized[k]]));
+    return commitPreview(updated);
+  }catch(e){notice(e.message||'Enregistrement impossible. Les données précédentes sont conservées.');return false}
+  finally{saving=false;document.body.classList.remove('saving')}
+}
+
 let undoAction=null;
 function clearNotice(){
   clearTimeout(toastTimer);undoAction=null;
@@ -215,6 +229,7 @@ function rowCard(r,i){
 function journal(){
   const meals=lines(),totals=sum(meals);
   return `<div class="dashboard${meals.length?'':' emptyDay'}">
+    ${desktopSummary(totals)}
     <section class="summary" aria-label="Bilan nutritionnel">${dial(totals.calories,data.goals.calories)}${meters(totals)}</section>
     <section class="meals">
       <div class="row heading"><div class="grow"><span class="eyebrow">${esc(dateFormat(day,day>=shift(today(),-1)?{weekday:'long',day:'numeric',month:'long'}:{weekday:'long',year:'numeric'}))}</span>
@@ -224,6 +239,7 @@ function journal(){
       ${meals.length?`<div class="stack">${meals.map((r,i)=>rowCard(r,i)).join('')}</div>`:
         `<div class="startJournal">${icon('bowl',24)}<span>Ajoute un aliment, une recette ou un repas depuis ChatGPT.</span></div>`}
     </section>
+    ${desktopWeek()}
   </div>`;
 }
 let statsTab='meals';
@@ -263,15 +279,16 @@ const inputGrid=(rec={},required=false)=>`<div class="inputGrid">${keys.map(k=>n
 function settings(){
   return `<section class="narrow">
     ${panelHead('Réglages')}
+    ${cloudSettings()}
     ${roleSettings()}
     <form class="box" id="goals"><h2>Mes objectifs quotidiens</h2>${inputGrid(data.goals,true)}
     <label class="toggle"><input id="animations" type="checkbox" ${data.motion?'checked':''}> Animer le cadran et les célébrations</label>
     ${goalSamples()}
     <button class="primary">Enregistrer</button></form>
     <section class="box"><h2>Mes données</h2>
-      <p>Ton journal, tes aliments, tes recettes et tes rôles restent sur cet appareil. Exporte une copie avant de changer de téléphone ou d’effacer les données du navigateur.</p>
+      <p>${liveCloud?'Tes données sont conservées localement puis synchronisées. Exporte une copie avant tout changement important.':'Aperçu local V5 indépendant de la V4 et du Cloud. Exporte tes essais si tu souhaites les conserver.'}</p>
       ${button('export',icon('save',18)+' Exporter ma sauvegarde','secondary full')}
-      <label class="fileBtn">Restaurer une sauvegarde<input type="file" id="restore" accept="application/json,.json"></label>
+      ${liveCloud?'<label class="fileBtn">Restaurer une sauvegarde V5<input type="file" id="restore" accept="application/json,.json"></label><p class="sub">En ligne uniquement, un aperçu des changements précède toute restauration.</p>':'<label class="fileBtn">Restaurer une sauvegarde d’essai<input type="file" id="restore" accept="application/json,.json"></label>'}
       ${Object.keys(data.units).length?button('resetUnits','Réinitialiser mes mesures personnalisées','plain full'):''}
     </section>
     <details class="box notes"><summary>Comment sont calculées les portions ?</summary>
@@ -283,7 +300,7 @@ function settings(){
       <p>Exemples d’étiquettes consultées en décembre 2026 pour les produits spécifiques.</p>
       <ul>${Object.entries(brandSources).map(([id,[label,url]])=>`<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('')}</ul>
     </details>
-    <footer>MES MACROS &nbsp; / &nbsp; 4.0 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
+    <footer>MES MACROS &nbsp; / &nbsp; 5.0 &nbsp; · &nbsp; <span id="foodCount">${allFoods().length}</span> aliments</footer>
   </section>`;
 }
 const brandSources={
@@ -313,8 +330,8 @@ function render(){
   document.body.classList.toggle('still',!data.motion);
   document.body.dataset.page=page;
   $('#dayControls').hidden=!(page==='today'||page==='roles'||(page==='history'&&statsTab==='meals'));
-  $('#status').hidden=!$('#dayControls').hidden;
-  $('#status').innerHTML=icon('shield',16)+(memoryOnly?'Session temporaire':'Sur cet appareil');
+  $('#status').hidden=true;
+  updateCloudBadge();
   $('#day').value=day;$('#day').max=today();$('.next').disabled=day>=today();
   $('.prev').innerHTML=icon('left',17);$('.next').innerHTML=icon('right',17);
   $('#dayText').innerHTML=icon('calendar',16)+esc(dateFormat(day,{day:'numeric',month:'short'}));
@@ -361,6 +378,7 @@ function closeSheet(){
   sheet.replaceChildren();modal='';editor=null;foodBatch=null;draft=null;
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
   onNewDay();
+  mmCloud?.flushView().catch(()=>{});
 }
 function dismiss(){
   if(modal==='confirm'){if(confirmAction?.back)confirmAction.back();else closeSheet();return}
@@ -416,23 +434,23 @@ function forItem(item){
   return Object.fromEntries(keys.map((k,i)=>[k,isByCount(item)?item.qty*item.nutrition[i]:item.qty*item.weight*item.nutrition[i]/100]));
 }
 // Toutes les entrées du journal sont des instantanés, indépendants de Ma cuisine.
-function replaceRecord(d,index,replacement,feedback,refresh){
+async function replaceRecord(d,index,replacement,feedback,refresh){
   const before=lines(d);
   if(!before[index])return;
   const after=before.slice();
-  if(replacement)after[index]=replacement;else after.splice(index,1);
+  if(replacement)after[index]={...replacement,_mmid:before[index]._mmid,_mmorder:before[index]._mmorder};else after.splice(index,1);
   const save=list=>commit({days:{...data.days,[d]:list}});
-  if(!save(after))return;
+  if(!await save(after))return;
   refresh();
-  notice(feedback,()=>{
-    if(lines(d)!==after){notice('La liste a changé.');return}
-    if(!save(before))return;
+  notice(feedback,async()=>{
+    if(JSON.stringify(lines(d))!==JSON.stringify(after)){notice('La liste a changé.');return}
+    if(!await save(before))return;
     if(page!=='settings')render();
     if(modal==='detail'&&day===d)detail(index);
     notice('Suppression annulée');
   });
 }
-function trashRecord(ref){
+async function trashRecord(ref){
   const [d,n]=ref.split('|'),index=Number(n),r=lines(d)[index];
   if(!r)return;
   const fromDetail=modal==='detail';
@@ -440,15 +458,15 @@ function trashRecord(ref){
   if(r.items?.length>1){
     confirmDialog('Supprimer le repas entier ?',`« ${r.nom} » contient ${r.items.length} ingrédients. Les totaux du jour seront recalculés.`,
       'Supprimer',remove,()=>fromDetail?detail(index):closeSheet());
-  }else remove();
+  }else await remove();
 }
-function removeIngredient(i){
+async function removeIngredient(i){
   const index=viewIndex,r=lines()[index];
   if(!r?.items?.[i]||r.items.length<2)return;
   const items=r.items.filter((_,k)=>k!==i);
   const nom=r.nom===titleFor(r.items)?titleFor(items):r.nom;
   const updated={...r,items,nom,...nutritionFor(items,mealRatio(r))};
-  replaceRecord(day,index,updated,'Aliment retiré',()=>{render();detail(index)});
+  await replaceRecord(day,index,updated,'Aliment retiré',()=>{render();detail(index)});
 }
 function detail(index){
   viewIndex=index;draft=null;
@@ -467,11 +485,11 @@ function detail(index){
 
 function exportData(){
   const raw={};
-  if(readOnly){
+  if(readOnly&&!liveCloud){
     for(const [k,id] of Object.entries(KEYS))raw[k]=localStorage.getItem(id);
   }
   const link=document.createElement('a');
-  const obj=readOnly?{app:'MesMacros',version:'recovery',raw}:{app:'MesMacros',version:4,data};
+  const obj=readOnly&&!liveCloud?{app:'MesMacros',version:'recovery',raw}:{app:'MesMacros',version:liveCloud?5:4,data,...(liveCloud?{exportedAt:new Date().toISOString(),sync:{pending:cloudDetails.pending,conflicts:cloudDetails.conflicts}}:{})};
   const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
   link.href=URL.createObjectURL(blob);link.download='MesMacros-'+today()+'.json';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -509,13 +527,30 @@ function validBackup(o){
 }
 async function restore(file){
   if(!file)return;
+  if(liveCloud){
+    try{
+      if(file.size>15e6)throw Error('Fichier trop volumineux.');
+      const obj=JSON.parse(await file.text());
+      if(obj?.version!==5||obj?.sync?.pending||obj?.sync?.conflicts||!validBackup({...obj,version:4}))throw Error('Choisis une sauvegarde V5 sans changements en attente ni conflits.');
+      const target=clone({...DEFAULT,...obj.data});
+      const plan=await mmCloud.prepareRestore(target);
+      if(!plan.changes){notice('Cette sauvegarde correspond déjà au Cloud.');return}
+      confirmDialog('Restaurer le Cloud ?','La sauvegarde entraînera '+plan.puts+' ajout(s) ou modification(s) et '+plan.deletes+' suppression(s). Le Cloud actuel sera remplacé sur les éléments concernés. Exporte d’abord ta sauvegarde actuelle. Toute modification concurrente annule la restauration entière.','Confirmer la restauration',async()=>{
+        saving=true;document.body.classList.add('saving');
+        try{await mmCloud.applyRestore(plan);closeSheet();day=today();goto('today');notice('Sauvegarde restaurée et synchronisée.')}
+        catch(e){notice(e.message||'Restauration non confirmée. Synchronise avant de réessayer.')}
+        finally{saving=false;document.body.classList.remove('saving')}
+      });
+    }catch(e){notice(e.message||'Sauvegarde invalide.')}
+    return
+  }
   try{
     if(file.size>15e6)throw Error();
     const obj=JSON.parse(await file.text());
-    if(!validBackup(obj))throw Error();
+    if(!validBackup(obj?.version===5?{...obj,version:4}:obj))throw Error();
     const extras=[obj.data.roles?'les rôles':'',obj.data.recipes?'les recettes':'',obj.data.edits?'les fiches modifiées':''].filter(Boolean);
-    confirmDialog('Restaurer la sauvegarde ?',`Cette copie contient ${Object.keys(obj.data.days).length} jours de journal. Elle remplacera le journal, les aliments personnels et les réglages${extras.length?', ainsi que '+extras.join(', '):''} sur cet appareil.`,'Restaurer',()=>{
-      if(commit(mergeOldMeals({removed:[],savedFoods:[],...obj.data}))){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
+    confirmDialog('Restaurer la sauvegarde ?',`Cette copie contient ${Object.keys(obj.data.days).length} jours de journal. Elle remplacera le journal, les aliments personnels et les réglages${extras.length?', ainsi que '+extras.join(', '):''} sur cet appareil.`,'Restaurer',async()=>{
+      if(await commit(mergeOldMeals({removed:[],savedFoods:[],...obj.data}))){closeSheet();day=today();goto('today');notice('Sauvegarde restaurée')}
     });
   }catch{notice('Sélectionne une sauvegarde JSON exportée par Mes Macros 3 ou 4.')}
 }
@@ -526,30 +561,30 @@ function readInputs(form,blank=false){
   if(!okValues(values)||!values.some(x=>x>0))throw Error('Vérifie les quatre valeurs. Renseigne au moins une valeur positive.');
   return Object.fromEntries(keys.map((k,i)=>[k,values[i]]));
 }
-function sendManual(){
+async function sendManual(){
   const form=$('#manualForm'),nom=form.elements.nom.value.trim();
-  saveRows([{nom:nom||'Repas '+(lines(draft.d).length+1),...readInputs(form,true)}]);
+  await saveRows([{nom:nom||'Repas '+(lines(draft.d).length+1),...readInputs(form,true)}]);
 }
-function submitForm(f){
-  if(f.id==='castForm')saveCast(f);
+async function submitForm(f){
+  if(f.id==='castForm')await saveCast(f);
   if(f.id==='foodForm'){
-    try{saveFood(f)}
+    try{await saveFood(f)}
     catch(e){const error=$('#editError');if(!error)throw e;error.textContent=e.message;error.scrollIntoView({block:'nearest'})}
     return;
   }
   if(f.id==='goals'){
     const goals=readInputs(f);
     if(!keys.every(k=>goals[k]>0&&goals[k]<=1e6))throw Error('Chaque objectif doit être supérieur à zéro.');
-    if(commit({goals,motion:$('#animations').checked})){render();notice('Réglages enregistrés')}
+    if(await commit({goals,motion:$('#animations').checked})){render();notice('Réglages enregistrés')}
   }
-  if(f.id==='manualForm')sendManual();
+  if(f.id==='manualForm')await sendManual();
 }
-function action(go,v){
+async function action(go,v){
   const i=Number(v);
   switch(go){
     case 'today':day=today();goto(go);break;
     case 'roles':day=today();goto('roles');break;
-    case 'roleMinus':case 'rolePlus':stepRole(i,go==='rolePlus'?1:-1);break;
+    case 'roleMinus':case 'rolePlus':await stepRole(i,go==='rolePlus'?1:-1);break;
     case 'editCast':editCast();break;
     case 'moreCast':{
       $('#castInputs').insertAdjacentHTML('beforeend',castField(''));castLabels();
@@ -620,8 +655,8 @@ function action(go,v){
     }
     case 'weightToggle':$('#adjust').hidden=!$('#adjust').hidden;
       if(!$('#adjust').hidden){$('#weight').focus();$('#weight').select()}break;
-    case 'logItem':addItem(true);break;
-    case 'addItem':addItem();break;
+    case 'logItem':await addItem(true);break;
+    case 'addItem':await addItem();break;
     case 'recap':recap();break;
     case 'editItem':openPortion(draft.items[i].id,i,'recap');break;
     case 'deleteItem':draft.changed=true;draft.items.splice(i,1);recap();break;
@@ -631,10 +666,10 @@ function action(go,v){
       const [amount,total]=fractions[i];draft.share={mode:'fraction',amount,total};
       draft.changed=true;refreshShare();break;
     }
-    case 'savePortion':savePortion();break;
-    case 'saveLater':savePortion(true);break;
+    case 'savePortion':await savePortion();break;
+    case 'saveLater':await savePortion(true);break;
     case 'custom':editFood('','choose');break;
-    case 'saveList':saveList();break;
+    case 'saveList':await saveList();break;
     case 'readClipboard':pasteClipboard();break;
     case 'copyFoodPrompt':copyFoodPrompt();break;
     case 'foodBack':backFromFood();break;
@@ -649,12 +684,12 @@ function action(go,v){
     }
     case 'dropUnit':if(document.querySelectorAll('.foodUnit').length>1){document.querySelectorAll('.foodUnit')[i].remove();unitLabels()}break;
     case 'undoFood':resetFood();break;
-    case 'trashFood':moveFood(v,true);break;
-    case 'restoreFood':moveFood(v,false);break;
+    case 'trashFood':await moveFood(v,true);break;
+    case 'restoreFood':await moveFood(v,false);break;
     case 'purgeFood':purgeFood(v);break;
-    case 'cancelDelete':{const undo=undoAction;clearNotice();undo?.();break}
-    case 'trashRecord':trashRecord(v);break;
-    case 'removeIngredient':removeIngredient(i);break;
+    case 'cancelDelete':{const undo=undoAction;clearNotice();await undo?.();break}
+    case 'trashRecord':await trashRecord(v);break;
+    case 'removeIngredient':await removeIngredient(i);break;
     case 'manual':manualView();break;
     case 'paste':pasteView();break;
     case 'correctPaste':
@@ -669,24 +704,24 @@ function action(go,v){
       if(r.items?.length)recap();else manualView();
       break;
     }
-    case 'remove':trashRecord(day+'|'+viewIndex);break;
+    case 'remove':await trashRecord(day+'|'+viewIndex);break;
 
-    case 'yes':confirmAction?.fn();break;
+    case 'yes':await confirmAction?.fn();break;
     case 'no':if(confirmAction?.back)confirmAction.back();else closeSheet();break;
     case 'export':exportData();break;
-    case 'resetUnits':confirmDialog('Réinitialiser les mesures ?','Les mesures futures reprendront leurs tailles d’origine. Ton historique sera conservé.','Réinitialiser',()=>{
-      if(commit({units:{}})){closeSheet();render()}
+    case 'resetUnits':confirmDialog('Réinitialiser les mesures ?','Les mesures futures reprendront leurs tailles d’origine. Ton historique sera conservé.','Réinitialiser',async()=>{
+      if(await commit({units:{}})){closeSheet();render()}
     });break;
     case 'demoGoal':previewGoal(v);break;
     case 'close':dismiss();break;
   }
 }
 function handleError(e){console.error(e);notice(e.message||'Vérifie les valeurs saisies.')}
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-go]');
-  if(b&&!b.disabled)try{action(b.dataset.go,b.dataset.v)}catch(err){handleError(err)}
+  if(b&&!b.disabled&&!saving&&appReady)try{await action(b.dataset.go,b.dataset.v)}catch(err){handleError(err)}
 });
-document.addEventListener('submit',e=>{e.preventDefault();try{submitForm(e.target)}catch(err){notice(err.message)}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(!appReady||saving)return;try{await submitForm(e.target)}catch(err){notice(err.message)}});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.form?.id==='foodForm'){
@@ -722,19 +757,18 @@ document.addEventListener('change',e=>{
   if(t.id==='foodBasis')unitLabels();
   if(t.id==='restore'){restore(t.files[0]);t.value=''}
 });
-sheet.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
-sheet.addEventListener('click',e=>{if(e.target!==sheet)return;const b=sheet.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)dismiss()});
+sheet.addEventListener('cancel',e=>{e.preventDefault();if(!saving)dismiss()});
+sheet.addEventListener('click',e=>{if(saving||e.target!==sheet)return;const b=sheet.getBoundingClientRect();if(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right)dismiss()});
 window.addEventListener('storage',e=>{
-  if(!Object.values(KEYS).includes(e.key))return;
+  if(liveCloud||!Object.values(KEYS).includes(e.key))return;
   clearNotice();
   if(sheet.open){closeSheet();notice('Journal modifié dans une autre fenêtre. Données actualisées.')}
-  loadData();render();
+  loadData();data=mmModel.normalizeState(data);render();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)onNewDay()});
-setInterval(onNewDay,60000);
-loadData();render();
-window.addEventListener('hashchange',openGoalPreview);
-openGoalPreview();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&appReady)onNewDay()});
+setInterval(()=>{if(appReady)onNewDay()},60000);
+startV5();
+window.addEventListener('hashchange',()=>{if(appReady)openGoalPreview()});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener('load',()=>{
     navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).catch(()=>warning('Cache hors ligne indisponible. Connecte-toi puis recharge la page.'));

@@ -85,11 +85,11 @@ function rolePage(){
      </div>`).join('')}</div>
     </section>`;
 }
-function stepRole(i,delta){
+async function stepRole(i,delta){
   if(page!=='roles')return;
   if(today()!==lastDay){onNewDay();notice('Date mise à jour. Vérifie le jour avant de compter.');return}
   const roles=changedRole(data.roles,day,i,delta);
-  if(!roles||!commit({roles}))return;
+  if(!roles||!await commit({roles}))return;
   const list=castOn(day),value=list[i]?.n||0,total=totalRoles(list);
   if(list.length!==document.querySelectorAll('.roleLine').length){render();return}
   const line=$('.roleLine[data-index="'+i+'"]');
@@ -130,10 +130,10 @@ function editCast(){
     '<button class="primary" form="castForm">Enregistrer les rôles</button>','','Réglages');
   castLabels();
 }
-function saveCast(form){
+async function saveCast(form){
   const names=[...form.querySelectorAll('input')].map(el=>el.value.trim().replace(/\s+/g,' '));
   if(!validCast(names))throw Error('Choisis un nom différent et non vide pour chaque rôle.');
-  if(commit({roles:seasonChange(names)})){
+  if(await commit({roles:seasonChange(names)})){
     closeSheet();
     $('.roleSettings p').textContent=names.join(' · ');
     notice('Rôles enregistrés');

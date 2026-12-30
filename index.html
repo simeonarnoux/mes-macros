@@ -15,16 +15,18 @@
   <link rel="stylesheet" href="interface.css?v=4.0">
   <link rel="stylesheet" href="cuisine.css?v=4.0">
   <link rel="stylesheet" href="celebrations.css?v=3.5">
+  <link rel="stylesheet" href="v5.css?v=5.0.2">
   <script defer src="aliments.js?v=3.1"></script>
-  <script defer src="roles.js?v=3.3"></script>
-  <script defer src="catalogue.js?v=4.0"></script>
-  <script defer src="repas.js?v=4.0"></script>
-  <script defer src="import-aliments.js?v=4.0"></script>
+  <script defer src="roles.js?v=5.0"></script>
+  <script defer src="catalogue.js?v=5.0"></script>
+  <script defer src="repas.js?v=5.0"></script>
+  <script defer src="import-aliments.js?v=5.0"></script>
   <script defer src="cuisine.js?v=4.0"></script>
-  <script defer src="composition.js?v=4.0"></script>
-  <script defer src="fiche.js?v=4.0"></script>
+  <script defer src="composition.js?v=5.0"></script>
+  <script defer src="fiche.js?v=5.0"></script>
   <script defer src="celebrations.js?v=4.0"></script>
-  <script defer src="script.js?v=4.0"></script>
+  <script defer src="v5-ui.js?v=5.0.3"></script>
+  <script defer src="script.js?v=5.0.3"></script>
 </head>
 <body>
   <div id="pageScroll">
@@ -42,9 +44,18 @@
       </div>
       <div id="status" hidden></div>
     </header>
+    <div class="cloudBar"><button id="cloudIndicator" type="button" data-cloud="sync" aria-live="polite" disabled><span class="cloudDot"></span> Chargement…</button></div>
     <div id="warning" hidden role="alert"></div>
     <main id="root"></main>
   </div>
+  <section id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><div class="gateCard">
+    <img src="icon-192.png" width="72" height="72" alt="">
+    <h1 id="gateTitle">Mes Macros <span>Cloud</span></h1>
+    <p id="gateMessage">Chargement sécurisé…</p>
+    <button id="gateLogin" data-cloud="login" type="button" class="googleBtn" hidden><span class="googleG" aria-hidden="true">G</span> Continuer avec Google</button>
+    <label class="gateTrust" id="gateTrust" hidden><input type="checkbox" id="trustDevice"> Cet appareil est personnel : autoriser l’usage hors connexion.</label>
+    <span class="gateNote">Espace personnel</span>
+  </div></section>
   <nav aria-label="Navigation principale" id="nav"></nav>
   <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
   <div id="toast" role="status" aria-atomic="true" hidden></div>
